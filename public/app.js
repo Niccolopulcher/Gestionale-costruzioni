@@ -20,7 +20,8 @@ const GG=['Lun','Mar','Mer','Gio','Ven','Sab'];
 const PAL=['#1f6feb','#e8590c','#2f9e44','#ae3ec9','#d6336c','#0c8599','#b08900','#5c7cfa'];
 const STATI={bozza:'Bozza',inviato:'Inviato',accettato:'Accettato',rifiutato:'Rifiutato'};
 const SCANT={attivo:'Attivo',sospeso:'Sospeso',chiuso:'Chiuso'};
-const COLS=['listino','preventivi','capitolati','cantieri','operai','squadre','plan','sal','movimenti','magazzino'];
+const COLS=['listino','preventivi','capitolati','cantieri','operai','squadre','plan','sal','movimenti','magazzino','prezzi'];
+const SOLO_UFF=['movimenti','prezzi'];
 const TIPI={materiali:'Materiali',manodopera:'Manodopera',noli:'Noli e mezzi',subappalti:'Subappalti',spese:'Spese varie',incasso:'Incasso'};
 const TCOL={materiali:'#1f6feb',manodopera:'#e8590c',programma:'#f08c00',noli:'#ae3ec9',subappalti:'#0c8599',spese:'#868e96'};
 const SSAL={emesso:'Emesso',fatturato:'Fatturato',pagato:'Pagato'};
@@ -73,7 +74,7 @@ let lt;function later(){clearTimeout(lt);lt=setTimeout(()=>{if(editing())pending
 app.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing())render()},0));
 const PV={};
 function subscribe(){
- const cols=COLS.filter(k=>U()||k!=='movimenti').concat(U()?['utenti']:[]);
+ const cols=COLS.filter(k=>U()||!SOLO_UFF.includes(k)).concat(U()?['utenti']:[]);
  const privs=U()?PRIV_COLS.map(c=>'priv_'+c):[];
  let got=0;const need=cols.length+privs.length+2;
  const tm=setTimeout(()=>{if(got<need){setStat('Senza rete: lavori sui dati salvati sul dispositivo',1);if(!loaded){loaded=true;render()}}},10000);
@@ -118,7 +119,7 @@ function render(){
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));
  $('#brand').textContent=imp().nome||'Gestionale cantieri';
  if(!loaded){app.innerHTML='<p class="empty">Caricamento archivio…</p>';return}
- app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,materiali:vMat,impresa:vImp,utenti:vUt}[view]||vPrev)();
+ app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,prezzi:vPrezzi,materiali:vMat,impresa:vImp,utenti:vUt}[view]||vPrev)();
 }
 
 /* ---------- preventivi ---------- */
@@ -240,7 +241,7 @@ function vMat(){const m=matOf(),R=matCalc();const mk=(k,l,ph)=>fld(l,`<input typ
  <div class="lr mt lh"><span>Materiale</span><span>Resa / consumo</span><span>Confezione</span>${U()?'<span>Prezzo confezione €</span>':''}</div>
  ${R.rows.map(r=>{const a=`data-mc="${r.c.id}"`;const lab=r.k==='resa'?`Resa mq/${r.c.u} ${r.c.once?'':PER[m.fat]||''}`:`Consumo ${r.c.u}/mq ${r.c.once?'':PER[m.fat]||''}`;
   const ni=(f,v,l)=>`<label class="m"><span>${l}</span><input type="text" inputmode="decimal" autocomplete="off" ${a} data-mf="${f}" value="${v===''?'':esc(String(v).replace('.',','))}" aria-label="${esc(r.c.nome)} ${l}"></label>`;
-  return `<div class="lr mt"><span><b>${esc(r.c.nome)}</b><small class="mute" style="display:block">${lab}</small></span>${ni(r.k,r.val,r.k==='resa'?'Resa':'Consumo')}${ni('conf',r.conf,'Confezione '+r.c.u)}${U()?ni('prezzo',r.pr||'','Prezzo €'):''}</div>`}).join('')}</section>
+  const fo=ov(m,r.c).fonte;return `<div class="lr mt"><span><b>${esc(r.c.nome)}</b><small class="mute" style="display:block">${lab}</small>${fo&&U()?`<small class="mute" style="display:block">Prezzo da: ${esc(fo)}</small>`:''}</span>${ni(r.k,r.val,r.k==='resa'?'Resa':'Consumo')}${ni('conf',r.conf,'Confezione '+r.c.u)}${U()?ni('prezzo',r.pr||'','Prezzo €'):''}</div>`}).join('')}</section>
  ${U()?`<section class="card"><h2>Porta nel preventivo</h2><p class="mute" style="margin:6px 0 12px">Aggiunge una riga a corpo con il costo del materiale e la vendita con il ricarico materiali del ${pct(ricM())}.</p>
  <div class="add" style="margin:0"><select id="matprev" aria-label="Preventivo">${pv.map(p=>`<option value="${esc(p.id)}">${esc(p.numero)} · ${esc(p.cliente||'')} · ${esc(p.oggetto||'')}</option>`).join('')||'<option value="">Nessun preventivo</option>'}</select><button class="btn pri" data-act="matToPrev">Aggiungi al preventivo</button></div></section>`:''}
  <p class="sample">Le rese reali dipendono dal supporto (assorbimento, ruvidità) e dal prodotto: per l’ordine definitivo verifica la scheda tecnica.</p>`}
@@ -988,9 +989,30 @@ function vImp(){
  ${fld('Condizioni standard dei nuovi preventivi',`<textarea ${c} data-k="condizioni" rows="4">${esc(i.condizioni)}</textarea>`,'w')}</section>
  <section class="card"><h2>Copia di sicurezza</h2><p class="mute" style="margin:8px 0 12px">Copia tutti i dati in formato testo (JSON) da conservare altrove.</p><button class="btn" data-act="backup">Copia backup</button></section>
  <section class="card"><h2>Importa dati</h2><p class="mute" style="margin:8px 0 12px">Per portare qui i dati del vecchio gestionale: lì vai in Impresa, premi “Copia backup”, poi incolla il testo qui sotto. Le voci con lo stesso codice vengono sovrascritte.</p>
+ <label class="f" style="margin-bottom:10px"><span>Da file (.json)</span><input id="impfile" type="file" accept=".json,application/json"></label>
  <textarea id="imptxt" rows="6" placeholder='{"impresa":…,"listino":[…],…}' aria-label="Testo del backup"></textarea>
  <div class="add"><button class="btn pri" data-act="importa">Importa</button></div></section>`;
 }
+
+/* ---------- prezzi fornitori ---------- */
+let pff='tutti';
+const UMB={kg:'€/kg',L:'€/L',mq:'€/mq',m:'€/m'};
+function vPrezzi(){if(!U())return '<p class="empty">Sezione riservata all’ufficio.</p>';
+ const all=L('prezzi');const forn=[...new Set(all.map(p=>p.fornitore))].sort();
+ const vis=all.filter(p=>pff==='tutti'||p.fornitore===pff).sort((a,b)=>String(a.cat).localeCompare(String(b.cat))||String(a.desc).localeCompare(String(b.desc)));
+ const g={};vis.forEach(p=>(g[p.cat||'Varie']=g[p.cat||'Varie']||[]).push(p));
+ const spesa=all.reduce((s,p)=>s+num(p.spesa),0);const last=all.reduce((m,p)=>p.ultimo>m?p.ultimo:m,'');
+ const up=all.filter(p=>num(p.max)>num(p.min)*1.005);
+ return `<div class="head"><h1>Prezzi fornitori</h1></div>
+ <div class="kpis"><div><span>Articoli</span><b>${all.length}</b><small>${forn.length} fornitori: ${esc(forn.join(', ')||'—')}</small></div>
+ <div><span>Acquisti analizzati</span><b>${E(spesa)}</b><small>imponibile delle fatture importate</small></div>
+ <div><span>Ultimo acquisto</span><b>${last?fmtD(last):'—'}</b><small>${up.length} articoli con prezzo cambiato nel tempo</small></div></div>
+ <div class="sortr"><input class="search" type="search" data-q placeholder="Cerca prodotto o codice" aria-label="Cerca nei prezzi"><select data-pff aria-label="Fornitore">${[['tutti','Tutti i fornitori'],...forn.map(f=>[f,f])].map(([a,b])=>`<option value="${esc(a)}" ${pff===a?'selected':''}>${esc(b)}</option>`).join('')}</select></div>
+ <section class="card">${Object.keys(g).sort().map(c=>`<div class="qg"><h3>${esc(c)}</h3><div class="scroll"><table class="tbl" style="min-width:720px"><thead><tr><th>Prodotto</th><th class="n">Listino</th><th class="n">Sconto</th><th class="n">Netto</th><th class="n">Al kg / L / mq</th><th>Ultimo acquisto</th></tr></thead><tbody>
+ ${g[c].map(p=>`<tr data-t="${esc((p.desc+' '+p.codice+' '+p.fornitore).toLowerCase())}"><td><b>${esc(p.desc)}</b><br><span class="mute">${esc(p.fornitore)} · cod. ${esc(p.codice)}${p.conf?` · ${nf.format(p.conf)} ${esc(p.confUm)}`:''}</span></td>
+ <td class="n">${E(p.listino)} <span class="mute">/${esc(p.um)}</span></td><td class="n">${num(p.sconto)?pct(num(p.sconto)):'—'}</td><td class="n"><b>${E(p.netto)}</b> <span class="mute">/${esc(p.um)}</span>${num(p.prezzoConf)&&num(p.prezzoConf)!==num(p.netto)?`<br><span class="mute">${E(p.prezzoConf)} a confezione</span>`:''}</td>
+ <td class="n">${p.perUnita?E(p.perUnita)+' '+(UMB[p.baseUm]||''):'—'}</td><td>${fmtD(p.ultimo)}<br><span class="mute">${p.acquisti} ${p.acquisti==1?'acquisto':'acquisti'} · ${E(p.spesa)}${num(p.max)>num(p.min)*1.005?` · da ${E(p.min)} a ${E(p.max)}`:''}</span></td></tr>`).join('')}</tbody></table></div></div>`).join('')||'<p class="empty">Nessun prezzo. Importa i prezzi dalle fatture dei fornitori in Impresa → Importa dati.</p>'}</section>
+ <p class="sample">Prezzo netto = totale della riga ÷ quantità: sconti compresi, IVA esclusa. Riservato all’ufficio.</p>`}
 
 /* ---------- utenti ---------- */
 const RUOLI={ufficio:'Ufficio · vede e gestisce tutto',capo:'Caposquadra · tutto tranne costi e margini'};
@@ -1112,7 +1134,7 @@ const A={
   if(!arm(b))return;const jobs=[];
   COLS.forEach(k=>{(Array.isArray(o[k])?o[k]:[]).forEach(d=>{if(d&&d.id){C[k][d.id]=d;jobs.push([k+'/'+d.id,d])}})});
   if(o.impresa){C.config.impresa=o.impresa;jobs.push(['config/impresa',o.impresa])}
-  if(o.materiali){C.config.materiali=o.materiali;jobs.push(['config/materiali',o.materiali])}
+  if(o.materiali){const cm=C.config.materiali=C.config.materiali||{};for(const m in o.materiali){cm[m]=cm[m]||{};for(const c in o.materiali[m])cm[m][c]=Object.assign(cm[m][c]||{},o.materiali[m][c])}jobs.push(['config/materiali',cm])}
   jobs.forEach(([p])=>dirty[p]=1);render();let i=0,ko=0;
   for(let j=0;j<jobs.length;j+=10){await Promise.all(jobs.slice(j,j+10).map(([p,d])=>db.doc(p).set(clone(d)).then(()=>{dirty[p]=0;i++}).catch(()=>{ko++})));setStat(`Importazione ${i} di ${jobs.length}…`)}
   setStat(ko?`Importati ${i}, non riusciti ${ko}`:'Tutto salvato',!!ko);toast(`Importati ${i} elementi`)},
@@ -1141,7 +1163,7 @@ app.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.mf){const m=matOf();const cm=C.config.materiali=C.config.materiali||{};const o=(cm[m.id]=cm[m.id]||{})[el.dataset.mc]=cm[m.id][el.dataset.mc]||{};const v=el.value.trim();if(v==='')delete o[el.dataset.mf];else o[el.dataset.mf]=num(v);save('config','materiali');matUpd();return}
  if(el.dataset.quick){quickSet(el,false);return}
  if(el.dataset.av){const s=C.sal[el.dataset.sal];if(!s)return;(s.avanz=s.avanz||{})[el.dataset.av]=num(el.value);save('sal',s.id);salUpd(s,el.dataset.av);return}
- if(el.dataset.libit||el.dataset.mvf!==undefined||el.dataset.mzf!==undefined)return;
+ if(el.dataset.libit||el.dataset.mvf!==undefined||el.dataset.mzf!==undefined||el.dataset.pff!==undefined)return;
  if(el.dataset.k&&el.tagName!=='SELECT')setField(el)});
 app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.mk==='lav'){M.lav=el.value;M.f='';render();return}
@@ -1149,13 +1171,15 @@ app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.lsort!==undefined){lsort=el.value;render();return}
  if(el.dataset.mvf!==undefined){mvf=el.value;render();return}
  if(el.dataset.mzf!==undefined){mzf=el.value;render();return}
+ if(el.dataset.pff!==undefined){pff=el.value;render();return}
+ if(el.id==='impfile'&&el.files&&el.files[0]){el.files[0].text().then(t=>{const ta=$('#imptxt');if(ta)ta.value=t;toast('File caricato: premi Importa')});return}
  if(el.dataset.k&&(el.tagName==='SELECT'||el.type==='checkbox')){setField(el);render();return}
  if(el.dataset.plan){const key=el.dataset.plan;if(el.value)C.plan[key]={data:el.dataset.d,squadra:el.dataset.s,cantiere:el.value};else delete C.plan[key];save('plan',key);render();return}
  if(el.dataset.addv&&el.value){const p=C.preventivi[el.dataset.addv],v=C.listino[el.value];if(p&&v){(p.righe=p.righe||[]).push({id:uid(),lid:v.id,desc:v.desc,um:v.um,qta:1,costo:num(v.costo),prezzo:num(v.prezzo)});save('preventivi',p.id);render();toast('Voce aggiunta: imposta la quantità')}return}
  if(el.dataset.mem){const s=C.squadre[el.dataset.mem];if(!s)return;const m=new Set(s.membri||[]);el.checked?m.add(el.value):m.delete(el.value);s.membri=[...m];save('squadre',s.id)}});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){if(b.tagName==='A')e.preventDefault();A[b.dataset.act](b,e)}});
 
-const VIEWS=['preventivi','capitolati','squadre','cantieri','contabilita','magazzino','listino','materiali','impresa','utenti'];
+const VIEWS=['preventivi','capitolati','squadre','cantieri','contabilita','magazzino','listino','prezzi','materiali','impresa','utenti'];
 function route(){const h=location.hash.slice(1);const m=h.match(/^(preventivo|capitolato|sal|conto)-([a-z0-9]+)$/);if(m){kind=m[1];view={preventivo:'preventivi',capitolato:'capitolati',sal:'contabilita',conto:'contabilita'}[kind];sel=m[2]}else{kind='';view=VIEWS.includes(h)?h:'preventivi';sel=null}render();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 db=FDB;

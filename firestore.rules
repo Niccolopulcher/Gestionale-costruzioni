@@ -31,6 +31,11 @@ service cloud.firestore {
     }
 
     // Costi e incassi: solo ufficio. I capisquadra possono solo aggiungere lo scarico dal magazzino.
+    // Prezzi d'acquisto dei fornitori: solo ufficio.
+    match /prezzi/{id} {
+      allow read, write: if ufficio();
+    }
+
     match /movimenti/{id} {
       allow read, update, delete: if ufficio();
       allow create: if staff();
