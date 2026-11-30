@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gestionale cantieri</title>
+<meta name="theme-color" content="#1d43a6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cantieri">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="out">
+<header>
+ <div class="top"><div id="brand">Gestionale cantieri</div><div class="who"><div id="stat">Caricamento…</div><button id="logout" class="lo" hidden>Esci</button></div></div>
+ <nav aria-label="Sezioni">
+  <a href="#preventivi">Preventivi</a><a href="#capitolati">Capitolati</a><a href="#squadre">Squadre</a><a href="#cantieri">Cantieri</a><a href="#contabilita">Contabilità e SAL</a><a href="#magazzino">Magazzino</a><a href="#listino">Listino prezzi</a><a href="#materiali">Materiali</a><a href="#impresa" class="uff">Impresa</a><a href="#utenti" class="uff">Utenti</a>
+ </nav>
+</header>
+<main id="app"><p class="empty">Caricamento…</p></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modal" role="dialog" aria-modal="true" aria-label="Testo da copiare"><div><b>Seleziona e copia il testo</b><textarea id="mtext" readonly></textarea><button class="btn pri" id="mclose">Chiudi</button></div></div>
+<script type="module" src="app.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>

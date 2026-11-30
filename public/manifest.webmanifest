@@ -1,0 +1,16 @@
+{
+  "name": "Gestionale cantieri",
+  "short_name": "Cantieri",
+  "description": "Preventivi, capitolati, SAL, squadre e magazzino dell'impresa",
+  "lang": "it",
+  "start_url": "./#preventivi",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eeede8",
+  "theme_color": "#1d43a6",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

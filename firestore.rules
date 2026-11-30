@@ -1,0 +1,44 @@
+rules_version = '2';
+// Chi può fare cosa.
+// - Serve un account con email confermata, presente nella raccolta "utenti" (id = email in minuscolo).
+// - ruolo "ufficio": legge e scrive tutto, gestisce gli utenti.
+// - ruolo "capo" (caposquadra): legge e scrive i dati di lavoro, ma non vede costi, margini e contabilità.
+//   I costi stanno nelle raccolte priv_*: il telefono di un caposquadra non le riceve.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function email() { return request.auth.token.email.lower(); }
+    function signed() { return request.auth != null && request.auth.token.email_verified == true; }
+    function utente() { return /databases/$(database)/documents/utenti/$(email()); }
+    function ruolo() { return get(utente()).data.ruolo; }
+    function ufficio() { return signed() && exists(utente()) && ruolo() == 'ufficio'; }
+    function staff() { return signed() && exists(utente()) && ruolo() in ['ufficio', 'capo']; }
+
+    // Ognuno legge il proprio profilo (serve a sapere il ruolo); solo l'ufficio gestisce gli utenti.
+    match /utenti/{id} {
+      allow read: if (signed() && id == email()) || ufficio();
+      allow write: if ufficio();
+    }
+
+    // Dati di lavoro condivisi.
+    match /{col}/{id} {
+      allow read, write: if staff() && col in ['listino', 'preventivi', 'capitolati', 'cantieri', 'operai', 'squadre', 'plan', 'sal', 'magazzino'];
+    }
+
+    // Impostazioni: tutti leggono, solo l'ufficio modifica i dati dell'impresa.
+    match /config/{id} {
+      allow read: if staff();
+      allow write: if ufficio() || (staff() && id == 'materiali');
+    }
+
+    // Costi e incassi: solo ufficio. I capisquadra possono solo aggiungere lo scarico dal magazzino.
+    match /movimenti/{id} {
+      allow read, update, delete: if ufficio();
+      allow create: if staff();
+    }
+
+    // Costi, ricarichi e prezzi d'acquisto: solo ufficio.
+    match /{col}/{id} {
+      allow read, write: if ufficio() && col in ['priv_listino', 'priv_operai', 'priv_preventivi', 'priv_config'];
+    }
+  }
+}
