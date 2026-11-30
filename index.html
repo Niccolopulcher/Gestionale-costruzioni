@@ -128,6 +128,40 @@ textarea{resize:vertical;line-height:1.4}
 #modal.on{display:flex}
 #modal>div{background:var(--card);border-radius:12px;padding:18px;width:min(640px,100%);display:grid;gap:10px}
 #modal textarea{height:50vh;font-size:14px}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lr.mv{grid-template-columns:150px 150px minmax(0,1fr) 150px 100px 120px 64px 44px}
+.lr.mz{grid-template-columns:minmax(0,1fr) 150px 96px 156px 84px 160px 100px 44px}
+.lr.mz.low .qty input{border-color:var(--warn);color:var(--warn)}
+.qty{display:flex;align-items:center;gap:4px}.qty input{text-align:right}.qty .x{width:40px;height:44px;border:1px solid var(--line);font-size:18px}
+.cb{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--acc)}
+.cbl{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.sr{display:grid;grid-template-columns:minmax(0,1fr) 64px 96px 96px 120px 140px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.sr input{text-align:right;font-weight:600}.sr small{display:block;color:var(--mute);font-size:13px}
+.pb2{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:6px}.pb2 em{display:block;height:100%;background:var(--acc)}
+.ctr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.ctr:first-of-type{border-top:0}
+.salr{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none;margin-top:6px}
+.salr:hover{border-color:var(--band)}.salr span{color:var(--mute);font-size:14px}
+.chip.emesso{background:light-dark(#dbe4ff,#1e2b55);color:light-dark(#2342a8,#a5b8ff)}
+.chip.fatturato{background:light-dark(#fff3bf,#3d3210);color:light-dark(#8a5a00,#ffd43b)}
+.chip.pagato{background:light-dark(#d3f9d8,#173d22);color:var(--ok)}
+.warnbox{background:color-mix(in srgb,var(--warn) 10%,var(--card));border:1px solid var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.tbl{width:100%;border-collapse:collapse;min-width:760px}.tbl th{font-size:13px;color:var(--mute);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:12px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.tbl .n{text-align:right;white-space:nowrap}.tbl a{font-weight:600}
+.lib details{border-top:1px solid var(--line)}.lib summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lib summary span{font-weight:400}
+.lib .it{display:flex;justify-content:space-between;gap:12px;padding:5px 0 5px 6px;font-size:15px;border-top:1px dashed var(--line)}
+.lib .it label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.lib .it input{width:18px;height:18px;min-height:0;margin:3px 0 0;accent-color:var(--acc);flex:none}
+.lib .it.has{color:var(--mute)}.lib .it .num{font-size:14px}
+.lib .bar2{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 10px}
+.scar{display:grid;grid-template-columns:minmax(0,2fr) 120px minmax(0,1fr) auto;gap:10px;align-items:end}
+@media(max-width:1100px){.lr.mv,.lr.mz{grid-template-columns:repeat(4,minmax(0,1fr))}.lr.mv>:nth-child(3),.lr.mz>:first-child{grid-column:1/-1;order:-1}.lr.mv>:first-child{grid-column:auto}
+ .lr.mv>.x,.lr.mz>.x{justify-self:end;align-self:end}.lr.mv.lh,.lr.mz.lh{display:none}.lr.mv .m>span,.lr.mz .m>span{display:block}.lr.mv,.lr.mz{align-items:end}}
+@media(max-width:560px){.lr.mv,.lr.mz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sr{grid-template-columns:repeat(2,minmax(0,1fr))}.sr>:first-child{grid-column:1/-1}.sr.lh{display:none}
+ .scar{grid-template-columns:1fr 1fr}.scar>:first-child{grid-column:1/-1}}
+@media(max-width:560px){.kpis.k4{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:860px){.split{grid-template-columns:1fr}.tot{position:static}.form{grid-template-columns:repeat(2,minmax(0,1fr))}
  .rh{display:none}.m>span{display:block}.riga{grid-template-columns:repeat(4,minmax(0,1fr)) 44px}.riga>:nth-child(1){grid-column:1/-1}.riga>:nth-child(7){grid-column:5;grid-row:2;align-self:end}.riga>:nth-child(6){grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -140,7 +174,7 @@ textarea{resize:vertical;line-height:1.4}
 <header>
  <div class="top"><div id="brand">Gestionale cantieri</div><div id="stat">Caricamento…</div></div>
  <nav aria-label="Sezioni">
-  <a href="#preventivi">Preventivi</a><a href="#capitolati">Capitolati</a><a href="#squadre">Squadre</a><a href="#cantieri">Cantieri</a><a href="#listino">Listino prezzi</a><a href="#materiali">Materiali</a><a href="#impresa">Impresa</a>
+  <a href="#preventivi">Preventivi</a><a href="#capitolati">Capitolati</a><a href="#squadre">Squadre</a><a href="#cantieri">Cantieri</a><a href="#contabilita">Contabilità e SAL</a><a href="#magazzino">Magazzino</a><a href="#listino">Listino prezzi</a><a href="#materiali">Materiali</a><a href="#impresa">Impresa</a>
  </nav>
 </header>
 <main id="app"><p class="empty">Caricamento archivio…</p></main>
@@ -167,7 +201,11 @@ const GG=['Lun','Mar','Mer','Gio','Ven','Sab'];
 const PAL=['#1f6feb','#e8590c','#2f9e44','#ae3ec9','#d6336c','#0c8599','#b08900','#5c7cfa'];
 const STATI={bozza:'Bozza',inviato:'Inviato',accettato:'Accettato',rifiutato:'Rifiutato'};
 const SCANT={attivo:'Attivo',sospeso:'Sospeso',chiuso:'Chiuso'};
-const COLS=['listino','preventivi','capitolati','cantieri','operai','squadre','plan'];
+const COLS=['listino','preventivi','capitolati','cantieri','operai','squadre','plan','sal','movimenti','magazzino'];
+const TIPI={materiali:'Materiali',manodopera:'Manodopera',noli:'Noli e mezzi',subappalti:'Subappalti',spese:'Spese varie',incasso:'Incasso'};
+const TCOL={materiali:'#1f6feb',manodopera:'#e8590c',programma:'#f08c00',noli:'#ae3ec9',subappalti:'#0c8599',spese:'#868e96'};
+const SSAL={emesso:'Emesso',fatturato:'Fatturato',pagato:'Pagato'};
+const UMZ=['cad','pz','sacchi','kg','mq','ml','mc','L','conf','rotoli','barre','secchi'];
 const C={config:{impresa:null}};COLS.forEach(k=>C[k]={});
 const L=k=>Object.values(C[k]);
 const byName=(a,b)=>String(a.nome||'').localeCompare(String(b.nome||''));
@@ -176,11 +214,11 @@ const imp=()=>C.config.impresa||{};
 const ric=()=>{const r=imp().ricarico;return r===undefined||r===''?36:num(r)};
 const r2=n=>Math.round(n*100)/100;
 const ricM=()=>{const r=imp().ricaricoMat;return r===undefined||r===''?10:num(r)};
-const UM=['mq','ml','mc','cad','kg','ore','a corpo'];
+const UM=['mq','ml','mc','cad','kg','t','ore','giorni','a corpo'];
 const corpo=u=>String(u||'').trim().toLowerCase()==='a corpo';
 const umSel=(c,v)=>{const t=String(v??'').trim();const o=UM.map(u=>[u,u]);if(t&&!UM.includes(t))o.push([v,t+' (da correggere)']);return selx(c,'um',UM.includes(t)?t:v,o)};
 const cu=n=>(window.claude&&claude.use)?claude.use(n).catch(()=>null):Promise.resolve(null);
-let db=null,dl=null,ro=false,view='preventivi',sel=null,wk=monday(new Date()),pending=false,loaded=false;
+let db=null,dl=null,ro=false,view='preventivi',sel=null,kind='',mvf='tutti',mzf='tutti',wk=monday(new Date()),pending=false,loaded=false;
 
 const DEF=[
 ['Oggetto dell’appalto','Il presente capitolato regola l’esecuzione dei lavori di {oggetto} presso {indirizzo}, affidati dal Committente {committente} all’Appaltatore {impresa}, ai sensi degli artt. 1655 e seguenti del Codice Civile.'],
@@ -212,7 +250,7 @@ async function flush(p,c,id){
  busy[p]=0;if(again[p]){again[p]=0;flush(p,c,id)}else dirty[p]=0;
 }
 function editing(){const a=document.activeElement;return a&&app.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
-function later(){if(editing())pending=true;else render()}
+let lt;function later(){clearTimeout(lt);lt=setTimeout(()=>{if(editing())pending=true;else render()},150)}
 app.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing())render()},0));
 function subscribe(){
  let got=0;const need=COLS.length+2;
@@ -251,7 +289,7 @@ function render(){
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));
  $('#brand').textContent=imp().nome||'Gestionale cantieri';
  if(!loaded){app.innerHTML='<p class="empty">Caricamento archivio…</p>';return}
- app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,listino:vList,materiali:vMat,impresa:vImp}[view]||vPrev)();
+ app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,materiali:vMat,impresa:vImp}[view]||vPrev)();
 }
 
 /* ---------- preventivi ---------- */
@@ -324,9 +362,29 @@ const MAT=[
 {id:'rasante',nome:'Rasatura armata di facciata',fat:'mm',def:3,comp:[{id:'ras',nome:'Rasante cementizio',u:'kg',cons:1.4,conf:25,cl:'sacchi'},{id:'rete',nome:'Rete in fibra di vetro',u:'mq',cons:1.1,once:1,conf:50,cl:'rotoli'}]},
 {id:'intonaco',nome:'Intonaco premiscelato',fat:'cm',def:1.5,comp:[{id:'into',nome:'Intonaco calce-cemento',u:'kg',cons:14,conf:25,cl:'sacchi'}]},
 {id:'massetto',nome:'Massetto premiscelato',fat:'cm',def:5,comp:[{id:'mass',nome:'Massetto premiscelato',u:'kg',cons:20,conf:25,cl:'sacchi'}]},
-{id:'piastrelle',nome:'Pavimento in piastrelle',fat:null,comp:[{id:'pia',nome:'Piastrelle',u:'mq',cons:1,conf:1.44,cl:'scatole'},{id:'colla',nome:'Colla cementizia C2',u:'kg',cons:4,conf:25,cl:'sacchi'},{id:'fuga',nome:'Stucco per fughe',u:'kg',cons:0.4,conf:5,cl:'sacchi'}]}];
-const FAT={mani:'Numero di mani',mm:'Spessore (mm)',cm:'Spessore (cm)'};
-const PER={mani:'per mano',mm:'per mm',cm:'per cm'};
+{id:'piastrelle',nome:'Pavimento in piastrelle',fat:null,comp:[{id:'pia',nome:'Piastrelle',u:'mq',cons:1,conf:1.44,cl:'scatole'},{id:'colla',nome:'Colla cementizia C2',u:'kg',cons:4,conf:25,cl:'sacchi'},{id:'fuga',nome:'Stucco per fughe',u:'kg',cons:0.4,conf:5,cl:'sacchi'}]},
+{id:'antimuffa',nome:'Pittura antimuffa',fat:'mani',def:2,comp:[{id:'ris',nome:'Soluzione risanante',u:'L',resa:8,once:1,conf:1,cl:'flaconi'},{id:'pitt',nome:'Pittura antimuffa',u:'L',resa:8,conf:14,cl:'secchi'}]},
+{id:'lavabile',nome:'Pittura lavabile acrilica',fat:'mani',def:2,comp:[{id:'fondo',nome:'Fissativo acrilico',u:'L',resa:12,once:1,conf:5,cl:'taniche'},{id:'pitt',nome:'Pittura lavabile',u:'L',resa:10,conf:14,cl:'secchi'}]},
+{id:'quarzo',nome:'Rivestimento silossanico a spessore 1,5 mm',fat:null,comp:[{id:'fondo',nome:'Fondo pigmentato al quarzo',u:'L',resa:6,conf:14,cl:'secchi'},{id:'riv',nome:'Rivestimento silossanico 1,5 mm',u:'kg',cons:2.3,conf:25,cl:'secchi'}]},
+{id:'smalto',nome:'Antiruggine e smalto su ferro',fat:'mani',def:2,comp:[{id:'antir',nome:'Antiruggine',u:'L',resa:10,once:1,conf:2.5,cl:'latte'},{id:'sm',nome:'Smalto sintetico',u:'L',resa:12,conf:2.5,cl:'latte'},{id:'dil',nome:'Diluente',u:'L',cons:0.02,conf:1,cl:'flaconi'}]},
+{id:'impregnante',nome:'Impregnante per legno',fat:'mani',def:2,comp:[{id:'imp',nome:'Impregnante all’acqua',u:'L',resa:12,conf:2.5,cl:'latte'}]},
+{id:'autoliv',nome:'Autolivellante',fat:'mm',def:4,comp:[{id:'pr',nome:'Primer per autolivellante',u:'kg',cons:0.15,once:1,conf:5,cl:'taniche'},{id:'al',nome:'Autolivellante cementizio',u:'kg',cons:1.6,conf:25,cl:'sacchi'}]},
+{id:'sottofondo',nome:'Sottofondo alleggerito',fat:'cm',def:8,comp:[{id:'arg',nome:'Calcestruzzo leggero premiscelato',u:'L',cons:10,conf:50,cl:'sacchi'}]},
+{id:'cls',nome:'Getto in calcestruzzo (soletta, platea)',fat:'cm',def:20,comp:[{id:'cls',nome:'Calcestruzzo C25/30 da autobetoniera',u:'mc',cons:0.01,conf:1,cl:'mc'},{id:'rete',nome:'Rete elettrosaldata Ø8 20x20 (2x3 m)',u:'mq',cons:1.15,once:1,conf:6,cl:'pannelli'},{id:'dist',nome:'Distanziatori per armatura',u:'cad',cons:4,once:1,conf:100,cl:'confezioni'}]},
+{id:'impcem',nome:'Impermeabilizzante cementizio bicomponente',fat:'mm',def:2,comp:[{id:'imp',nome:'Impermeabilizzante bicomponente',u:'kg',cons:1.7,conf:32,cl:'kit'},{id:'rete',nome:'Rete in fibra di vetro',u:'mq',cons:1.1,once:1,conf:50,cl:'rotoli'},{id:'band',nome:'Bandella per angoli',u:'ml',cons:0.4,once:1,conf:10,cl:'rotoli'}]},
+{id:'guaina',nome:'Guaina bituminosa a fiamma',fat:'strati',def:2,comp:[{id:'pr',nome:'Primer bituminoso',u:'L',resa:4,once:1,conf:20,cl:'latte'},{id:'gu',nome:'Membrana bituminosa 4 mm',u:'mq',cons:1.15,conf:10,cl:'rotoli'},{id:'gas',nome:'Gas propano',u:'kg',cons:0.08,conf:10,cl:'bombole'}]},
+{id:'cappotto',nome:'Cappotto termico in EPS',fat:null,comp:[{id:'pan',nome:'Pannelli EPS grafitato 100x50',u:'mq',cons:1,conf:2.5,cl:'pacchi'},{id:'coll',nome:'Collante-rasante',u:'kg',cons:9,conf:25,cl:'sacchi'},{id:'tass',nome:'Tasselli a fungo',u:'cad',cons:6,conf:200,cl:'scatole'},{id:'rete',nome:'Rete in fibra di vetro',u:'mq',cons:1.1,conf:50,cl:'rotoli'},{id:'fondo',nome:'Fondo pigmentato',u:'L',resa:6,conf:14,cl:'secchi'},{id:'fin',nome:'Finitura silossanica 1,5 mm',u:'kg',cons:2.3,conf:25,cl:'secchi'}]},
+{id:'cartongesso',nome:'Parete in cartongesso (montanti 50 mm)',fat:'lastre',def:1,comp:[{id:'las',nome:'Lastre 120x280',u:'mq',cons:2,conf:3.36,cl:'lastre'},{id:'mon',nome:'Montanti a C 50 mm',u:'ml',cons:2,once:1,conf:3,cl:'barre da 3 m'},{id:'gui',nome:'Guide a U 50 mm',u:'ml',cons:0.8,once:1,conf:3,cl:'barre da 3 m'},{id:'viti',nome:'Viti autoperforanti',u:'cad',cons:25,conf:1000,cl:'scatole'},{id:'stu',nome:'Stucco per giunti',u:'kg',cons:0.7,once:1,conf:20,cl:'sacchi'},{id:'nas',nome:'Nastro microforato',u:'ml',cons:3,once:1,conf:90,cl:'rotoli'},{id:'iso',nome:'Pannelli in lana minerale 4 cm',u:'mq',cons:1,once:1,conf:7.2,cl:'pacchi'}]},
+{id:'controsoffitto',nome:'Controsoffitto in cartongesso',fat:null,comp:[{id:'las',nome:'Lastre 120x250',u:'mq',cons:1,conf:3,cl:'lastre'},{id:'pro',nome:'Profili a C 27x50',u:'ml',cons:3.2,conf:4,cl:'barre da 4 m'},{id:'gui',nome:'Guide perimetrali a U',u:'ml',cons:0.8,conf:3,cl:'barre da 3 m'},{id:'pen',nome:'Pendini con molla',u:'cad',cons:1.5,conf:100,cl:'confezioni'},{id:'viti',nome:'Viti autoperforanti',u:'cad',cons:20,conf:1000,cl:'scatole'},{id:'stu',nome:'Stucco per giunti',u:'kg',cons:0.5,conf:20,cl:'sacchi'},{id:'nas',nome:'Nastro microforato',u:'ml',cons:1.5,conf:90,cl:'rotoli'}]},
+{id:'forati',nome:'Tramezzo in forati 8x25x50',fat:null,comp:[{id:'for',nome:'Forati 8x25x50',u:'cad',cons:8,conf:1,cl:'pezzi'},{id:'malta',nome:'Malta premiscelata',u:'kg',cons:18,conf:25,cl:'sacchi'}]},
+{id:'poroton',nome:'Muratura in laterizio porizzato sp. 30',fat:null,comp:[{id:'bl',nome:'Blocchi 30x25x19',u:'cad',cons:21,conf:1,cl:'pezzi'},{id:'malta',nome:'Malta premiscelata M5',u:'kg',cons:65,conf:25,cl:'sacchi'}]},
+{id:'blocchicls',nome:'Muratura in blocchi di cemento sp. 20',fat:null,comp:[{id:'bl',nome:'Blocchi cls 20x20x50',u:'cad',cons:10,conf:1,cl:'pezzi'},{id:'malta',nome:'Malta premiscelata',u:'kg',cons:35,conf:25,cl:'sacchi'}]},
+{id:'rivest',nome:'Rivestimento pareti in ceramica',fat:null,comp:[{id:'pia',nome:'Piastrelle da rivestimento',u:'mq',cons:1,conf:1.5,cl:'scatole'},{id:'colla',nome:'Colla C2TE',u:'kg',cons:3.5,conf:25,cl:'sacchi'},{id:'fuga',nome:'Stucco per fughe',u:'kg',cons:0.3,conf:5,cl:'sacchi'}]},
+{id:'grande',nome:'Gres grande formato 120x60',fat:null,comp:[{id:'pia',nome:'Lastre 120x60',u:'mq',cons:1,conf:1.44,cl:'scatole'},{id:'colla',nome:'Colla C2TE S1 (doppia spalmatura)',u:'kg',cons:6,conf:25,cl:'sacchi'},{id:'fuga',nome:'Stucco per fughe',u:'kg',cons:0.25,conf:5,cl:'sacchi'},{id:'liv',nome:'Clip livellanti',u:'cad',cons:6,conf:100,cl:'sacchetti'}]},
+{id:'parquet',nome:'Parquet o laminato flottante',fat:null,comp:[{id:'dog',nome:'Doghe',u:'mq',cons:1,conf:2.2,cl:'pacchi'},{id:'mat',nome:'Materassino fonoassorbente',u:'mq',cons:1,conf:15,cl:'rotoli'},{id:'bv',nome:'Barriera al vapore in PE',u:'mq',cons:1.1,conf:50,cl:'rotoli'}]},
+{id:'tegole',nome:'Manto di copertura in tegole',fat:null,comp:[{id:'teg',nome:'Tegole portoghesi',u:'cad',cons:14,conf:1,cl:'tegole'},{id:'lis',nome:'Listelli porta-tegole',u:'ml',cons:3,conf:4,cl:'listelli da 4 m'},{id:'gu',nome:'Telo sottotegola traspirante',u:'mq',cons:1.1,conf:75,cl:'rotoli'}]}];
+const FAT={mani:'Numero di mani',mm:'Spessore (mm)',cm:'Spessore (cm)',strati:'Numero di strati',lastre:'Lastre per lato'};
+const PER={mani:'per mano',mm:'per mm',cm:'per cm',strati:'per strato',lastre:'per lastra'};
 const M={lav:'facciata',mq:'',vuoti:'',f:'',sfr:10};
 const matOf=()=>MAT.find(m=>m.id===M.lav)||MAT[0];
 const ov=(m,c)=>(((C.config.materiali||{})[m.id]||{})[c.id])||{};
@@ -346,7 +404,7 @@ function vMat(){const m=matOf(),R=matCalc();const mk=(k,l,ph)=>fld(l,`<input typ
  ${fld('Lavorazione',`<select data-mk="lav">${MAT.map(x=>`<option value="${x.id}" ${x.id===m.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select>`,'w')}
  ${mk('mq','Superficie da lavorare (mq)','es. 620')}${fld('Ricarico sui materiali %',inp('data-c="config"','ricaricoMat',ricM(),'number',1))}${mk('vuoti','Vuoti da togliere (mq)','finestre, porte')}${mk('sfr','Sfrido e scorta %','10')}
  ${m.fat?mk('f',FAT[m.fat],String(m.def).replace('.',',')):''}
- <p class="mute f w">${m.fat==='mani'?'Il fondo si conta una sola volta; la pittura per il numero di mani.':m.fat?'Il consumo cresce con lo spessore: misura quello reale in cantiere.':'Per le piastrelle indica i mq netti di pavimento.'}</p>
+ <p class="mute f w">${m.fat==='mani'?'Fondi e primer si contano una sola volta; la pittura per il numero di mani.':m.fat==='lastre'?'Lastre e viti si moltiplicano per le lastre per lato; orditura, stucco e isolante una volta sola.':m.fat==='strati'?'Il primer si conta una volta; la membrana per ogni strato, sormonti compresi.':m.fat?'Il consumo cresce con lo spessore: misura quello reale in cantiere.':'Per le piastrelle indica i mq netti di pavimento.'}</p>
  </section><aside class="tot" id="mres">${matRes()}</aside></div>
  <section class="card"><div class="head"><h2>Rese, confezioni e prezzi</h2></div>
  <p class="mute" style="margin-bottom:8px">Valori medi da schede tecniche: cambiali con quelli del prodotto che compri. Le modifiche restano salvate.</p>
@@ -358,6 +416,535 @@ function vMat(){const m=matOf(),R=matCalc();const mk=(k,l,ph)=>fld(l,`<input typ
  <div class="add" style="margin:0"><select id="matprev" aria-label="Preventivo">${pv.map(p=>`<option value="${esc(p.id)}">${esc(p.numero)} · ${esc(p.cliente||'')} · ${esc(p.oggetto||'')}</option>`).join('')||'<option value="">Nessun preventivo</option>'}</select><button class="btn pri" data-act="matToPrev">Aggiungi al preventivo</button></div></section>
  <p class="sample">Le rese reali dipendono dal supporto (assorbimento, ruvidità) e dal prodotto: per l’ordine definitivo verifica la scheda tecnica.</p>`}
 function matUpd(){const e=$('#mres');if(e)e.innerHTML=matRes()}
+
+/* ---------- librerie standard: categoria con #, poi descrizione|U.M.|costo ---------- */
+const LIB_LAV=`#Allestimento cantiere e sicurezza
+Allestimento cantiere: recinzione, baracca, WC chimico e cartellonistica|a corpo|1200
+Recinzione di cantiere in pannelli di rete su basi in cls|ml|9
+Ponteggio metallico di facciata, montaggio e smontaggio, primo mese|mq|9
+Nolo ponteggio per ogni mese successivo al primo|mq|1.4
+Mantovana parasassi su ponteggio|ml|22
+Teli di protezione antipolvere su ponteggio|mq|2.2
+Trabattello mobile in alluminio, nolo mensile|cad|130
+Bagno chimico, nolo mensile con pulizia settimanale|cad|160
+Box ufficio o spogliatoio, nolo mensile|cad|220
+Impianto elettrico di cantiere con quadro ASC e messa a terra|a corpo|900
+Cassone scarrabile per macerie, nolo e svuotamento|cad|380
+Piano operativo di sicurezza (POS)|a corpo|450
+Linea vita provvisoria in copertura|ml|25
+Protezione pavimenti e arredi con cartone e nylon|mq|2.5
+Pulizia finale di cantiere|mq|3
+#Demolizioni e rimozioni
+Demolizione pavimento e sottofondo|mq|14
+Demolizione rivestimento ceramico pareti|mq|11
+Demolizione tramezzi in laterizio|mq|18
+Demolizione muratura portante in mattoni pieni|mc|140
+Demolizione massetto fino a 8 cm|mq|12
+Demolizione intonaco interno|mq|9
+Demolizione intonaco esterno ammalorato|mq|12
+Rimozione controsoffitto in cartongesso|mq|7
+Rimozione sanitari e rubinetterie|cad|35
+Rimozione porta interna con telaio|cad|40
+Rimozione serramento esterno con controtelaio|cad|65
+Rimozione manto di copertura in tegole|mq|10
+Rimozione lastre in cemento-amianto, ditta autorizzata, smaltimento compreso|mq|28
+Rimozione caldaia e impianto termico esistente|a corpo|250
+Taglio di muratura con sega a disco|ml|65
+Apertura vano porta in muro portante con cerchiatura metallica|cad|2200
+Sgombero locali da materiali e arredi|mc|25
+Carico, trasporto e smaltimento macerie|mc|48
+Smaltimento in discarica rifiuti misti da demolizione (CER 170904)|t|120
+#Scavi e movimento terra
+Scavo di sbancamento con mezzo meccanico|mc|8
+Scavo a sezione obbligata per fondazioni|mc|16
+Scavo a mano in sezione ristretta|mc|70
+Rinterro con materiale di scavo|mc|6
+Fornitura e stesa di misto granulare stabilizzato|mc|38
+Fornitura e stesa di ghiaia per drenaggio|mc|42
+Compattazione con piastra vibrante|mq|1.8
+Livellamento e spianamento terreno|mq|2.5
+Trasporto a discarica di terre e rocce da scavo|mc|22
+#Calcestruzzi e cemento armato
+Magrone di sottofondazione C12/15 sp. 10 cm|mq|14
+Calcestruzzo C25/30 per fondazioni, fornito e gettato|mc|150
+Calcestruzzo C28/35 per strutture in elevazione|mc|175
+Acciaio B450C in barre, lavorato e posato|kg|1.6
+Rete elettrosaldata Ø6 20x20, posata|kg|1.5
+Casseforme in legno per fondazioni|mq|28
+Casseforme per pilastri, travi e setti|mq|38
+Platea di fondazione in c.a. sp. 30 cm|mq|105
+Soletta piena in c.a. sp. 20 cm|mq|95
+Solaio in laterocemento h 20+4, getto compreso|mq|78
+Scala in c.a. gettata in opera (per mq di rampa)|mq|190
+Cordolo in c.a. su muratura|ml|55
+Vespaio aerato con casseri a perdere h 40 cm|mq|48
+#Murature
+Tramezzo in laterizio forato sp. 8 cm|mq|29
+Tramezzo in laterizio forato sp. 12 cm|mq|34
+Parete in blocchi di calcestruzzo cellulare sp. 10 cm|mq|38
+Muratura in blocchi di cemento sp. 20 cm|mq|48
+Muratura in laterizio porizzato sp. 30 cm|mq|62
+Tamponamento in blocchi termici sp. 38 cm|mq|85
+Muratura in mattoni pieni a una testa|mq|72
+Muratura in pietrame a faccia vista|mq|180
+Cuci-scuci con mattoni pieni|mq|150
+Architrave prefabbricato in laterocemento|ml|28
+Chiusura di vano porta o finestra con forati|mq|45
+Tracce su muratura per impianti|ml|9
+Chiusura tracce con malta|ml|5
+#Intonaci e rasature
+Rinzaffo su muratura|mq|8
+Intonaco civile per interni|mq|18
+Intonaco premiscelato calce-cemento a macchina, interni|mq|17
+Intonaco esterno calce-cemento|mq|22
+Intonaco a base di calce naturale|mq|28
+Intonaco deumidificante macroporoso|mq|48
+Stabilitura a frattazzo fine|mq|8
+Rasatura a gesso pareti e soffitti|mq|9
+Rasatura cementizia armata con rete|mq|19
+Paraspigoli in acciaio zincato|ml|4
+#Massetti e sottofondi
+Massetto sabbia-cemento sp. 5 cm|mq|17
+Massetto premiscelato a rapida asciugatura sp. 5 cm|mq|26
+Sottofondo alleggerito in argilla espansa sp. 10 cm|mq|24
+Massetto in cls cellulare a copertura impianti sp. 8 cm|mq|20
+Autolivellante sp. 3-5 mm|mq|14
+Pavimento industriale in cls con spolvero al quarzo|mq|32
+Barriera al vapore in polietilene|mq|2.5
+Fascia perimetrale desolidarizzante|ml|1.5
+#Impermeabilizzazioni
+Primer bituminoso|mq|3
+Guaina bituminosa armata 4 mm a fiamma|mq|17
+Doppio strato di guaina bituminosa 4+4 mm|mq|30
+Guaina ardesiata di finitura|mq|20
+Impermeabilizzante cementizio bicomponente a due mani|mq|22
+Membrana liquida poliuretanica per terrazzi|mq|35
+Impermeabilizzazione bagni e docce con guaina liquida e bandelle|mq|26
+Telo bugnato in HDPE per muri controterra|mq|7
+Telo sottotegola traspirante|mq|5
+Sigillatura giunti con sigillante poliuretanico|ml|6
+#Isolamento e cappotto
+Cappotto termico EPS grafitato 10 cm, finitura compresa|mq|72
+Cappotto termico in lana di roccia 10 cm, finitura compresa|mq|95
+Cappotto in fibra di legno 10 cm, finitura compresa|mq|110
+Zoccolatura del cappotto in XPS 10 cm|mq|60
+Profilo di partenza in alluminio per cappotto|ml|8
+Paraspigolo con rete per cappotto|ml|4.5
+Isolamento sottotetto con lana di vetro 16 cm|mq|18
+Isolamento solaio con pannelli XPS 6 cm|mq|22
+Isolamento in copertura con pannelli PIR 12 cm|mq|36
+Insufflaggio di intercapedine con perle di EPS o cellulosa|mq|20
+Controparete isolante in cartongesso accoppiato|mq|42
+#Cartongesso
+Parete in cartongesso singola lastra per lato con isolante|mq|36
+Parete in cartongesso doppia lastra|mq|33
+Parete in lastre idrorepellenti per bagni|mq|42
+Controparete in cartongesso su orditura|mq|28
+Controsoffitto in cartongesso|mq|27
+Controsoffitto in lastre idrorepellenti|mq|31
+Controsoffitto a quadrotte 60x60 su struttura a vista|mq|22
+Veletta o gola per luci LED|ml|42
+Lastre ignifughe REI 60|mq|48
+Botola d’ispezione|cad|65
+Stuccatura e rasatura completa Q3|mq|8
+#Pavimenti e rivestimenti
+Posa pavimento in gres porcellanato|mq|21
+Posa gres grande formato 120x60 e oltre|mq|32
+Posa rivestimento ceramico pareti bagno o cucina|mq|28
+Maggiorazione per posa a spina di pesce o diagonale|mq|10
+Fornitura gres porcellanato 60x60|mq|31
+Fornitura gres effetto legno 20x120|mq|36
+Fornitura rivestimento ceramico 20x50|mq|22
+Posa parquet prefinito incollato|mq|24
+Fornitura parquet prefinito in rovere|mq|48
+Pavimento in laminato o SPC flottante con materassino, posa|mq|14
+Fornitura laminato o SPC|mq|22
+Levigatura e verniciatura parquet esistente|mq|22
+Battiscopa, fornitura e posa|ml|9
+Soglie e davanzali in pietra, fornitura e posa|ml|65
+Gradini in pietra, fornitura e posa|ml|95
+Profili di finitura in alluminio o acciaio|ml|9
+Stuccatura epossidica|mq|12
+Pavimento esterno in gres antiscivolo, posa|mq|30
+Pavimentazione in masselli autobloccanti su sabbia|mq|38
+Pavimento in resina in continuo|mq|75
+Microcemento su pavimenti e pareti|mq|70
+#Tinteggiature e verniciature
+Stuccatura e carteggiatura prima della tinteggiatura|mq|3.5
+Fondo fissativo|mq|1.5
+Tinteggiatura idropittura traspirante, 2 mani|mq|4.5
+Tinteggiatura soffitti, 2 mani|mq|5
+Pittura lavabile acrilica, 2 mani|mq|6
+Pittura antimuffa con trattamento risanante|mq|7.5
+Smalto all’acqua su pareti|mq|9
+Pittura silossanica per facciate, 2 mani|mq|12
+Pittura ai silicati per facciate|mq|13
+Rivestimento silossanico a spessore 1,5 mm|mq|16
+Verniciatura ringhiere e inferriate con antiruggine e smalto|mq|22
+Verniciatura serramenti metallici|mq|26
+Verniciatura persiane e scuri in legno|mq|35
+Impregnante per legno su travi e perline, 2 mani|mq|12
+Carta da parati, posa|mq|14
+#Facciate e ripristini
+Idrolavaggio facciata|mq|3.5
+Rimozione e rifacimento completo intonaco di facciata|mq|55
+Ripristino calcestruzzo con malta tissotropica R4|mq|85
+Trattamento ferri d’armatura con passivante|ml|12
+Ripristino frontalini dei balconi|ml|75
+Rifacimento cornicioni e modanature|ml|60
+Pulizia e consolidamento di pietra o mattone a vista|mq|28
+Trattamento idrorepellente silossanico|mq|6
+#Coperture e lattoneria
+Rifacimento completo copertura in tegole con isolamento|mq|130
+Struttura del tetto in legno lamellare|mc|1100
+Tavolato in legno per copertura sp. 25 mm|mq|28
+Listellatura e controlistellatura per tetto ventilato|mq|14
+Manto in tegole portoghesi o marsigliesi, posa|mq|28
+Fornitura tegole in laterizio|mq|14
+Manto in coppi di recupero con integrazione|mq|42
+Colmo ventilato|ml|30
+Lamiera grecata coibentata sp. 40 mm|mq|42
+Revisione manto con sostituzione tegole rotte|mq|14
+Canale di gronda in lamiera preverniciata|ml|32
+Canale di gronda in rame|ml|65
+Pluviale in lamiera preverniciata Ø 80|ml|24
+Scossaline e converse|ml|35
+Finestra per tetti, fornitura e posa|cad|1100
+Linea vita definitiva certificata|a corpo|1800
+Rifacimento comignolo|cad|650
+#Serramenti e opere da fabbro
+Finestra in PVC con vetrocamera, fornitura e posa|mq|420
+Finestra in alluminio a taglio termico, fornitura e posa|mq|560
+Portafinestra in PVC, fornitura e posa|mq|400
+Tapparella in PVC, fornitura e posa|mq|75
+Motorizzazione tapparella|cad|220
+Persiane in alluminio|mq|300
+Zanzariera a rullo|cad|120
+Porta interna tamburata laccata, fornitura e posa|cad|380
+Porta scorrevole a scomparsa con controtelaio|cad|650
+Portoncino blindato classe 3|cad|1400
+Portone sezionale da garage motorizzato|cad|1900
+Box doccia in cristallo, fornitura e posa|cad|550
+Ringhiera in ferro zincato e verniciato|ml|180
+Inferriata di sicurezza|mq|260
+Cancello pedonale in ferro|cad|900
+Carpenteria metallica in profilati, posata|kg|4.5
+#Impianto elettrico
+Rifacimento impianto elettrico appartamento fino a 80 mq|a corpo|5800
+Quadro elettrico con differenziali e magnetotermici|cad|650
+Punto luce o presa, impianto elettrico|cad|36
+Punto presa TV o dati|cad|60
+Linea dorsale in tubo corrugato|ml|12
+Faretto LED a incasso|cad|45
+Videocitofono, fornitura e posa|cad|550
+Impianto di messa a terra|a corpo|700
+Predisposizione impianto di allarme|a corpo|900
+Wallbox per ricarica auto elettrica|cad|1300
+Impianto fotovoltaico 6 kWp con accumulo|a corpo|11500
+Dichiarazione di conformità impianto elettrico|a corpo|250
+#Impianto idrico-sanitario
+Rifacimento impianto idrico-sanitario bagno|a corpo|1250
+Impianto idrico cucina completo|a corpo|900
+Punto acqua calda, fredda e scarico|cad|190
+Tubazione multistrato per adduzione|ml|14
+Collettore idrico con valvole|cad|180
+Colonna di scarico in PP silenziato|ml|45
+Sanitario sospeso con cassetta a incasso, fornitura e posa|cad|520
+Lavabo con mobile e miscelatore, fornitura e posa|cad|650
+Piatto doccia in resina, fornitura e posa|cad|420
+Vasca da bagno, fornitura e posa|cad|700
+Colonna doccia termostatica|cad|320
+Scaldabagno elettrico 80 L|cad|420
+Allaccio lavello e lavastoviglie|a corpo|280
+#Impianto termico e climatizzazione
+Caldaia a condensazione 25 kW, fornitura e posa|cad|2600
+Pompa di calore aria-acqua 8 kW|cad|7500
+Pannelli radianti a pavimento|mq|55
+Radiatore in alluminio, fornitura e posa|cad|260
+Termoarredo bagno|cad|320
+Valvola termostatica|cad|75
+Cronotermostato wi-fi|cad|160
+Climatizzatore monosplit 12000 BTU, fornitura e posa|cad|1100
+Climatizzatore dual split|cad|1900
+Canna fumaria in acciaio inox|ml|120
+Linea gas in rame o multistrato|ml|40
+Ventilazione meccanica puntuale|cad|650
+Lavaggio impianto di riscaldamento|a corpo|300
+Dichiarazione di conformità impianto termico|a corpo|200
+#Fognature e opere esterne
+Tubazione in PVC SN4 Ø 125 posata in scavo|ml|38
+Tubazione in PVC SN4 Ø 160 posata in scavo|ml|45
+Pozzetto in cls 40x40 con chiusino|cad|190
+Pozzetto 60x60 con chiusino carrabile|cad|340
+Degrassatore o fossa biologica|cad|1300
+Canaletta di scolo con griglia carrabile|ml|85
+Drenaggio perimetrale con tubo fessurato|ml|42
+Allaccio alla fognatura comunale|a corpo|1800
+Cordolo prefabbricato in cls|ml|28
+Marciapiede in cls con cordolo|ml|65
+Pavimentazione in conglomerato bituminoso sp. 8 cm|mq|26
+Recinzione con muretto e rete|ml|140
+Prato a rotoli, posa|mq|9
+#Noli e trasporti
+Nolo miniescavatore con operatore|ore|55
+Nolo escavatore 15-20 t con operatore|ore|80
+Nolo autocarro con gru|ore|75
+Nolo autopompa per calcestruzzo|ore|150
+Nolo piattaforma aerea con operatore|giorni|450
+Nolo montacarichi o elevatore|giorni|60
+Nolo martello demolitore|giorni|45
+Nolo betoniera|giorni|35
+Trasporto materiali in cantiere|a corpo|120
+#Manodopera in economia
+Operaio specializzato|ore|34
+Operaio qualificato|ore|31
+Operaio comune|ore|28
+Elettricista|ore|36
+Idraulico|ore|38
+Piastrellista|ore|34
+Imbianchino|ore|30
+#Pratiche e servizi tecnici
+Rilievo e restituzione grafica|a corpo|500
+Pratica CILA o SCIA con tecnico abilitato|a corpo|1200
+Direzione lavori|a corpo|1500
+Coordinamento sicurezza in progettazione ed esecuzione|a corpo|1500
+Relazione di contenimento energetico (ex L. 10)|a corpo|700
+Attestato di prestazione energetica (APE)|a corpo|250
+Asseverazione per bonus edilizi|a corpo|900
+Aggiornamento catastale (DOCFA)|a corpo|600`;
+const LIB_MZ=`#Attrezzature elettriche
+Martello demolitore 10 kg|cad|900
+Martello perforatore SDS-plus|cad|320
+Tassellatore SDS-max|cad|650
+Trapano avvitatore a batteria 18V|cad|240
+Avvitatore a impulsi 18V|cad|220
+Batteria 18V 5 Ah di ricambio|cad|90
+Caricabatterie rapido|cad|50
+Smerigliatrice angolare 115 mm|cad|110
+Smerigliatrice angolare 230 mm|cad|190
+Sega circolare|cad|260
+Seghetto alternativo|cad|180
+Troncatrice per legno|cad|420
+Tagliapiastrelle elettrica ad acqua|cad|650
+Tagliapiastrelle manuale 120 cm|cad|280
+Miscelatore per malte e collanti|cad|230
+Fresa scanalatrice per muri|cad|520
+Carotatrice con corone|cad|1300
+Levigatrice orbitale|cad|160
+Levigatrice per cartongesso a giraffa|cad|480
+Aspiratore industriale per polveri|cad|380
+Idropulitrice ad acqua calda|cad|1200
+Compressore 50 L|cad|300
+Chiodatrice a gas|cad|700
+Saldatrice inverter|cad|350
+Vibratore per calcestruzzo a immersione|cad|600
+Generatore di corrente 5 kW|cad|1100
+Pompa sommersa per acque sporche|cad|280
+Deumidificatore da cantiere|cad|650
+Riscaldatore a gasolio|cad|550
+Faro LED da cantiere con treppiede|cad|90
+Avvolgicavo 25 m|cad|60
+Quadro elettrico di cantiere ASC|cad|450
+#Strumenti di misura
+Livella laser rotante con treppiede|cad|900
+Livella laser a croce|cad|250
+Distanziometro laser|cad|120
+Rilevatore di cavi e tubi|cad|150
+Igrometro per massetti e murature|cad|180
+Livella a bolla 100 cm|cad|35
+Filo a piombo|cad|10
+Metro rigido 2 m|cad|8
+Rotella metrica 30 m|cad|25
+Squadra da muratore|cad|20
+#Attrezzi manuali
+Carriola|cad|90
+Badile|cad|20
+Pala|cad|18
+Piccone|cad|25
+Mazza 5 kg|cad|30
+Mazzetta 1,25 kg|cad|15
+Martello da carpentiere|cad|20
+Scalpelli e punte assortiti|cad|10
+Piede di porco|cad|20
+Cazzuola|cad|12
+Frattazzo|cad|10
+Spatole per rasatura|cad|15
+Staggia in alluminio 3 m|cad|40
+Secchio da muratore|cad|5
+Mastello per impasti 90 L|cad|20
+Tenaglie da ferraiolo|cad|20
+Cesoia per tondini|cad|90
+Piegaferri|cad|60
+Sega a mano|cad|20
+Cutter|cad|6
+Pistola per silicone|cad|10
+Set chiavi e cacciaviti|cad|60
+Cassetta attrezzi|cad|50
+Sergenti e morsetti|cad|15
+Battipiastrelle in gomma|cad|10
+Ventosa sollevalastre|cad|30
+Pinza per clip livellanti|cad|40
+Kit rulli e pennelli|cad|25
+Prolunga per rulli|cad|15
+Scopa e paletta|cad|12
+#Opere provvisionali e scale
+Ponteggio a telai prefabbricati|mq|35
+Tavola metallica da ponteggio|pz|28
+Giunti e morsetti per ponteggio|pz|4
+Basette e spinotti|pz|3
+Parapetto provvisorio|pz|45
+Trabattello in alluminio h 5 m|cad|900
+Cavalletto da muratore|cad|45
+Scala doppia in alluminio 7 gradini|cad|130
+Scala a sfilo 2x12 gradini|cad|320
+Puntello metallico regolabile|pz|25
+Tavola da cantiere in abete|pz|12
+Pannello per casseri|pz|35
+Pannello di recinzione mobile|pz|40
+Base in cls per recinzione|pz|8
+Rete arancione da cantiere 50 m|rotoli|30
+Telo di copertura|pz|25
+Tubo scarico macerie|pz|40
+Argano elevatore|cad|700
+Benna per gru|cad|300
+#Macchine e mezzi
+Furgone|cad|25000
+Autocarro ribaltabile|cad|45000
+Miniescavatore|cad|35000
+Minipala|cad|30000
+Motocarriola cingolata|cad|5000
+Betoniera a bicchiere 350 L|cad|500
+Piastra vibrante|cad|1600
+Taglierina a disco per asfalto e cls|cad|1500
+Intonacatrice|cad|5500
+Rimorchio|cad|2500
+#DPI e sicurezza
+Elmetto di protezione|pz|10
+Occhiali protettivi|pz|5
+Cuffie antirumore|pz|15
+Tappi auricolari|conf|8
+Mascherine FFP2|pz|0.6
+Mascherine FFP3|pz|1.5
+Guanti da lavoro|pz|3
+Guanti antitaglio|pz|6
+Scarpe antinfortunistiche S3|pz|70
+Gilet ad alta visibilità|pz|6
+Giubbotto invernale ad alta visibilità|pz|40
+Tuta da lavoro|pz|30
+Tuta monouso|pz|4
+Ginocchiere|pz|20
+Imbracatura anticaduta|pz|90
+Cordino con assorbitore di energia|pz|60
+Dispositivo anticaduta retrattile|pz|250
+Cassetta di pronto soccorso|cad|45
+Estintore 6 kg|cad|45
+Cartellonistica di cantiere|conf|60
+Nastro segnaletico bianco-rosso|rotoli|4
+Cono stradale|pz|8
+Lampeggiante|pz|20
+#Ferramenta e consumo
+Tasselli in nylon 8 mm|conf|8
+Tasselli metallici a espansione|conf|25
+Ancorante chimico|pz|12
+Barra filettata M10|pz|3
+Viti per cartongesso|conf|12
+Viti per legno assortite|conf|10
+Chiodi|kg|4
+Chiodi per chiodatrice|conf|45
+Fascette|conf|5
+Staffe e angolari|pz|2
+Filo di ferro cotto|rotoli|8
+Distanziatori per armature|conf|10
+Silicone|pz|5
+Schiuma poliuretanica|pz|7
+Nastro americano|rotoli|4
+Nastro di carta|rotoli|2
+Dischi da taglio|conf|15
+Disco diamantato|pz|40
+Punte da trapano assortite|conf|25
+Lame per sega|pz|10
+Carta abrasiva|conf|10
+Sacchi per macerie|pz|0.4
+Big bag|pz|8
+Telo in polietilene|rotoli|20
+Cartone ondulato di protezione|rotoli|30
+#Materiali edili a magazzino
+Cemento Portland 25 kg|sacchi|6
+Calce idrata|sacchi|7
+Sabbia lavata|mc|40
+Ghiaia|mc|35
+Malta premiscelata|sacchi|5
+Intonaco premiscelato|sacchi|6
+Rasante a gesso|sacchi|10
+Rasante cementizio|sacchi|12
+Colla per piastrelle C2|sacchi|14
+Stucco per fughe|sacchi|10
+Massetto premiscelato|sacchi|5
+Autolivellante|sacchi|18
+Gesso scagliola|sacchi|12
+Malta tissotropica R4|sacchi|28
+Forati 8x25x50|pz|0.9
+Forati 12x25x50|pz|1.2
+Blocchi in laterizio porizzato sp. 30|pz|3.5
+Blocchi in cemento 20x20x50|pz|2
+Mattoni pieni|pz|0.7
+Tavelloni|pz|3
+Pignatte per solaio|pz|1.5
+Travetti prefabbricati|ml|9
+Ferro tondo B450C|kg|1
+Rete elettrosaldata|pz|35
+Lastre di cartongesso 120x280|pz|9
+Lastre di cartongesso idrorepellenti|pz|13
+Montanti 50 mm da 3 m|barre|4
+Guide 50 mm da 3 m|barre|3.5
+Profili a C per controsoffitto|barre|3
+Stucco per cartongesso|sacchi|18
+Nastro microforato|rotoli|4
+Rete in fibra di vetro|rotoli|50
+Paraspigoli|barre|2.5
+Pannelli EPS grafitato 10 cm|mq|12
+Pannelli in lana di roccia|mq|14
+Lana di vetro in rotoli|rotoli|35
+Guaina bituminosa 4 mm|rotoli|65
+Primer bituminoso|L|4
+Impermeabilizzante cementizio|conf|60
+Tegole in laterizio|pz|1
+Coppi|pz|1.2
+Listelli in legno|ml|2
+Tubi in PVC Ø 110|barre|10
+Tubi in PVC Ø 125|barre|14
+Raccordi in PVC assortiti|pz|4
+Pozzetti prefabbricati|pz|25
+Idropittura bianca 14 L|secchi|45
+Pittura silossanica 14 L|secchi|110
+Fissativo|L|4
+Smalto all’acqua|L|15
+Antiruggine|L|12
+Diluente|L|5
+#Materiale elettrico e idraulico
+Tubo corrugato Ø 20, 100 m|rotoli|25
+Cavo FS17 1,5 mmq, 100 m|rotoli|35
+Cavo FS17 2,5 mmq, 100 m|rotoli|50
+Scatole da incasso 503|pz|0.5
+Cassette di derivazione|pz|3
+Tubo multistrato 16 mm|rotoli|90
+Raccordi per multistrato|pz|4
+Tubo di scarico in PVC Ø 40|barre|3
+Tubo di scarico in PVC Ø 50|barre|4
+Teflon e canapa|pz|2
+Sifoni|pz|8`;
+function parseLib(t){let cat='';const o=[];t.split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l[0]==='#'){cat=l.slice(1);return}const [d,u,v]=l.split('|');o.push({cat,desc:d,um:u,v:+v})});return o}
+const LIBS={lav:{items:parseLib(LIB_LAV),c:'listino',title:'Libreria lavorazioni'},mz:{items:parseLib(LIB_MZ),c:'magazzino',title:'Libreria articoli di magazzino'}};
+const norm=s=>String(s||'').trim().toLowerCase();
+function libHtml(k){const lb=LIBS[k];const have=new Set(L(lb.c).map(v=>norm(v.desc)));const g={};lb.items.forEach((v,i)=>(g[v.cat]=g[v.cat]||[]).push([v,i]));const cats=Object.keys(g);const nh=lb.items.filter(v=>have.has(norm(v.desc))).length;
+ return `<section class="card lib"><div class="head"><div><h2>${lb.title}</h2><p class="mute">${lb.items.length} voci in ${cats.length} categorie, ${nh} già presenti. Apri una categoria, spunta le voci che ti servono e aggiungile. ${k==='lav'?`I costi sono indicativi (Nord Italia, IVA esclusa); la vendita usa il ricarico del ${pct(ric())}.`:'Gli articoli entrano con quantità zero: poi inserisci quanti ne hai.'}</p></div><div class="acts"><button class="btn" data-act="libAll" data-lib="${k}">Seleziona tutto</button><button class="btn pri" data-act="libAdd" data-lib="${k}">Aggiungi selezionate</button></div></div>
+ ${cats.map(c=>{const it=g[c];const h=it.filter(([v])=>have.has(norm(v.desc))).length;return `<details><summary>${esc(c)} <span class="mute">${it.length} voci${h?' · '+h+' già presenti':''}</span></summary><div class="bar2"><button class="btn" data-act="libAll" data-lib="${k}" data-cat="${esc(c)}">Seleziona la categoria</button></div>
+ ${it.map(([v,i])=>{const has=have.has(norm(v.desc));return `<div class="it ${has?'has':''}"><label><input type="checkbox" data-libit="${k}" data-cat="${esc(c)}" value="${i}" ${has?'disabled':''}><span>${esc(v.desc)}${has?' · già presente':''}</span></label><span class="num">${k==='lav'?`${E(v.v)} → ${E(r2(v.v*(1+ric()/100)))}`:E(v.v)} / ${esc(v.um)}</span></div>`}).join('')}</details>`}).join('')}</section>`}
+async function bulk(c,objs){if(!objs.length){toast('Nessuna voce selezionata');return}
+ objs.forEach(o=>{C[c][o.id]=o;dirty[c+'/'+o.id]=1});render();toast(objs.length+' voci aggiunte');
+ if(!db){setStat('Archivio non disponibile: modifiche non salvate',1);return}
+ let i=0;for(const o of objs){try{await db.doc(c+'/'+o.id).set(clone(o))}catch(e){setStat('Salvataggio non riuscito: riprova',1);return}dirty[c+'/'+o.id]=0;i++;setStat(`Salvataggio ${i} di ${objs.length}…`)}
+ setStat('Tutto salvato')}
 
 /* ---------- capitolati ---------- */
 function vCap(){
@@ -425,8 +1012,119 @@ function vCant(){
  return `<section class="card" style="--c:${col(k)}"><div class="ttl"><span class="dot"></span>${inp(c,'nome',k.nome,'text',0,'Nome cantiere')}${delBtn('cantieri',k.id)}</div><div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">
  ${fld('Indirizzo',inp(c,'indirizzo',k.indirizzo),'w')}${fld('Committente',inp(c,'cliente',k.cliente),'w')}
  ${fld('Inizio',inp(c,'inizio',k.inizio,'date'))}${fld('Fine prevista',inp(c,'fine',k.fine,'date'))}${fld('Stato',selx(c,'stato',k.stato,Object.entries(SCANT)),'w')}</div>
- <div class="stats"><div><span>Preventivi accettati</span><b>${E(acc)}</b></div><div><span>Preventivi collegati</span><b>${pr.map(p=>`<a href="#preventivo-${esc(p.id)}">${esc(p.numero)}</a>`).join(', ')||'—'}</b></div><div><span>Margine previsto (accettati)</span><b>${E(pr.filter(p=>p.stato==='accettato').reduce((s,p)=>s+tot(p).mg,0))}</b></div><div><span>Manodopera / ricavi</span><b>${acc?pct(man/acc*100):'—'}</b></div><div><span>Giornate squadra programmate</span><b>${pl.length}</b></div><div><span>Manodopera programmata</span><b>${E(man)}</b></div></div></section>`}).join('')||'<p class="empty">Nessun cantiere. Creane uno per collegare preventivi e squadre.</p>'}</div>`;
+ <div class="stats"><div><span>Preventivi accettati</span><b>${E(acc)}</b></div><div><span>Preventivi collegati</span><b>${pr.map(p=>`<a href="#preventivo-${esc(p.id)}">${esc(p.numero)}</a>`).join(', ')||'—'}</b></div><div><span>Margine previsto (accettati)</span><b>${E(pr.filter(p=>p.stato==='accettato').reduce((s,p)=>s+tot(p).mg,0))}</b></div><div><span>Manodopera / ricavi</span><b>${acc?pct(man/acc*100):'—'}</b></div><div><span>Giornate squadra programmate</span><b>${pl.length}</b></div><div><span>Manodopera programmata</span><b>${E(man)}</b></div></div><div class="acts" style="margin-top:14px"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#conto-${esc(k.id)}">Contabilità e SAL</a></div></section>`}).join('')||'<p class="empty">Nessun cantiere. Creane uno per collegare preventivi e squadre.</p>'}</div>`;
 }
+
+/* ---------- SAL e contabilità ---------- */
+const salList=pid=>L('sal').filter(s=>s.prev===pid).sort((a,b)=>num(a.numero)-num(b.numero));
+const capOf=pid=>L('capitolati').find(c=>c.prev===pid);
+function salCalc(s,d){const p=C.preventivi[s.prev];if(!p||(d||0)>50)return null;const t=tot(p),R=p.righe||[],av=s.avanz||{};
+ const lav=R.reduce((a,r)=>a+num(av[r.id])*num(r.prezzo),0);const sc=lav*num(p.sconto)/100;const on=t.lav>0?t.on*lav/t.lav:0;const cum=lav-sc+on;
+ const perc=t.im>0?cum/t.im:0;const rit=s.finale?0:cum*num(s.ritenuta)/100;const antT=t.im*num(s.anticipo)/100;const rec=s.finale?antT:Math.min(antT,antT*perc);
+ const net=cum-rit-rec;const pr=salList(s.prev).filter(x=>num(x.numero)<num(s.numero)).pop();const pc=pr?salCalc(pr,(d||0)+1):null;const prevNet=pc?pc.net:0;
+ const imp=net-prevNet,iv=imp*num(p.iva)/100;return{p,t,lav,sc,on,cum,perc,rit,antT,rec,net,prevNet,imp,iv,totale:imp+iv,prev:pr}}
+function salRows(c,s){const p=c.p;return [['Lavori eseguiti a tutto oggi',E(c.lav)],c.sc?['Sconto '+nf.format(num(p.sconto))+'%','− '+E(c.sc)]:null,['Oneri della sicurezza (quota)',E(c.on)],['Totale lavori a tutto oggi ('+pct(c.perc*100)+')',E(c.cum)],
+ s.finale?['Ritenuta di garanzia (svincolata)',E(0)]:c.rit?['Ritenuta di garanzia '+nf.format(num(s.ritenuta))+'%','− '+E(c.rit)]:null,c.rec?['Recupero anticipo','− '+E(c.rec)]:null,c.prevNet?['A dedurre SAL precedenti','− '+E(c.prevNet)]:null,
+ ['Importo del presente SAL',E(c.imp),1],['IVA '+nf.format(num(p.iva))+'%',E(c.iv)],['Totale da fatturare',E(c.totale),1]].filter(Boolean)}
+function salAside(s){const c=salCalc(s);if(!c)return '<p>Il preventivo di questo SAL non esiste più.</p>';const r=salRows(c,s);
+ return `<dl>${r.slice(0,-3).map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><div class="lab">Importo del SAL (imponibile)</div><span class="big">${E(c.imp)}</span>
+ <dl style="margin-top:10px"><div><dt>IVA ${nf.format(num(c.p.iva))}%</dt><dd>${E(c.iv)}</dd></div><div><dt>Totale da fatturare</dt><dd>${E(c.totale)}</dd></div></dl>
+ <div class="int"><div class="lab">Avanzamento del contratto</div><span class="mgbig">${pct(c.perc*100)}</span><div class="pb2" style="background:rgba(255,255,255,.2)"><em style="width:${Math.min(100,c.perc*100).toFixed(1)}%;background:#ff8a3d"></em></div></div>`}
+function contoCalc(k){const today=iso(new Date());const ps=L('preventivi').filter(p=>p.cantiere===k.id&&p.stato==='accettato').sort((a,b)=>String(a.numero).localeCompare(String(b.numero)));
+ let contratto=0,costoPrev=0,maturato=0,antDa=0,antInc=0,salDa=0,salPag=0,salFatt=0;
+ ps.forEach(p=>{const t=tot(p);contratto+=t.im;costoPrev+=t.cost;const sl=salList(p.id);if(sl.length){maturato+=salCalc(sl[sl.length-1]).cum}
+  sl.forEach(s=>{const c=salCalc(s);if(s.stato==='pagato')salPag+=c.imp;else salDa+=c.imp;if(s.stato!=='emesso')salFatt+=c.imp});
+  const cap=capOf(p.id);const a=cap?t.im*num(cap.anticipo)/100:0;if(p.antInc)antInc+=a;else antDa+=a});
+ const mov=L('movimenti').filter(m=>m.cantiere===k.id);const cst=mov.filter(m=>m.tipo!=='incasso');const byT={};
+ cst.forEach(m=>byT[m.tipo]=(byT[m.tipo]||0)+num(m.importo));
+ const pl=L('plan').filter(e=>e.cantiere===k.id&&e.data<=today&&C.squadre[e.squadra]);const manoProg=k.noProg?0:pl.reduce((s,e)=>s+crewCost(e.squadra).eur,0);if(manoProg)byT.programma=manoProg;
+ const costi=Object.values(byT).reduce((a,b)=>a+b,0);const altriInc=mov.filter(m=>m.tipo==='incasso').reduce((s,m)=>s+num(m.importo),0);
+ return{nsal:L('sal').filter(s=>ps.some(p=>p.id===s.prev)).length,ps,contratto,costoPrev,maturato,avz:contratto?maturato/contratto:0,salDa,salFatt,salPag,antDa,antInc,incassato:salPag+antInc+altriInc,daInc:salDa+antDa,costi,byT,debiti:cst.filter(m=>!m.pagato).reduce((s,m)=>s+num(m.importo),0),manoProg,giorn:pl.length,mg:maturato-costi,mgPrev:contratto-costoPrev,mov}}
+function contoSum(k){const x=contoCalc(k);const cp=x.costoPrev?x.costi/x.costoPrev:0;const mx=Math.max(1,...Object.values(x.byT));
+ return `${x.nsal&&x.costoPrev&&cp>x.avz+.1?`<div class="warnbox"><b>I costi corrono più dei lavori.</b> Hai speso il ${pct(cp*100)} dei costi previsti ma hai eseguito il ${pct(x.avz*100)} dei lavori: controlla sprechi, extra non contabilizzati o un SAL da aggiornare.</div>`:''}
+ <div class="kpis k4"><div><span>Contratto</span><b>${E(x.contratto)}</b><small>${x.ps.length===1?'1 preventivo accettato':x.ps.length+' preventivi accettati'} · imponibile</small></div>
+ <div><span>Lavori eseguiti</span><b>${E(x.maturato)}</b><small>${pct(x.avz*100)} del contratto, dall’ultimo SAL</small></div>
+ <div><span>Incassato</span><b>${E(x.incassato)}</b><small>da incassare ${E(x.daInc)}</small></div>
+ <div><span>Margine ad oggi</span><b class="${cls(x.mg)}">${E(x.mg)}</b><small>previsto a fine lavori ${E(x.mgPrev)}</small></div></div>
+ <section class="card"><div class="head"><h2>Costi sostenuti</h2><b class="num">${E(x.costi)}</b></div>
+ <div class="sum">${Object.entries(x.byT).sort((a,b)=>b[1]-a[1]).map(([t,v])=>`<div class="bar" style="--c:${TCOL[t]||'#868e96'}"><span><span class="dot"></span>${t==='programma'?`Manodopera da programma squadre (${x.giorn} ${x.giorn===1?'giornata':'giornate'}, stima)`:esc(TIPI[t]||t)}</span><b class="num">${E(v)}</b><i><em style="width:${(v/mx*100).toFixed(1)}%"></em></i></div>`).join('')||'<p class="empty">Nessun costo registrato.</p>'}</div>
+ <div class="stats"><div><span>Costi previsti nei preventivi</span><b>${E(x.costoPrev)}</b></div><div><span>Speso sul previsto</span><b>${x.costoPrev?pct(cp*100):'—'}</b></div><div><span>Da pagare ai fornitori</span><b class="${x.debiti?'neg':''}">${E(x.debiti)}</b></div><div><span>Cassa del cantiere (incassi − costi pagati)</span><b>${E(x.incassato-(x.costi-x.debiti))}</b></div></div></section>`}
+function vCont(){
+ if(sel&&kind==='sal')return C.sal[sel]?edSal(C.sal[sel]):'<p class="empty">SAL non trovato. <a href="#contabilita">Torna alla contabilità</a></p>';
+ if(sel)return C.cantieri[sel]?vConto(C.cantieri[sel]):'<p class="empty">Cantiere non trovato. <a href="#contabilita">Torna alla contabilità</a></p>';
+ const ks=L('cantieri').sort((a,b)=>(a.stato==='chiuso')-(b.stato==='chiuso')||byName(a,b));const rows=ks.map(k=>[k,contoCalc(k)]);const S=f=>rows.reduce((s,[,x])=>s+f(x),0);
+ return `<div class="head"><h1>Contabilità e SAL</h1></div>
+ <div class="kpis k4"><div><span>Lavori eseguiti</span><b>${E(S(x=>x.maturato))}</b><small>su ${E(S(x=>x.contratto))} di contratti</small></div>
+ <div><span>Da incassare</span><b>${E(S(x=>x.daInc))}</b><small>SAL non pagati e anticipi</small></div>
+ <div><span>Da pagare ai fornitori</span><b>${E(S(x=>x.debiti))}</b><small>costi registrati non pagati</small></div>
+ <div><span>Margine ad oggi</span><b class="${cls(S(x=>x.mg))}">${E(S(x=>x.mg))}</b><small>lavori eseguiti − costi sostenuti</small></div></div>
+ <section class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Cantiere</th><th class="n">Contratto</th><th>Avanzamento</th><th class="n">Incassato</th><th class="n">Da incassare</th><th class="n">Costi</th><th class="n">Margine ad oggi</th></tr></thead><tbody>
+ ${rows.map(([k,x])=>`<tr><td><a href="#conto-${esc(k.id)}">${esc(k.nome)}</a><br><span class="chip ${esc(k.stato)}">${esc(SCANT[k.stato]||k.stato)}</span></td><td class="n">${E(x.contratto)}</td><td style="min-width:130px">${pct(x.avz*100)}<div class="pb2"><em style="width:${Math.min(100,x.avz*100).toFixed(1)}%"></em></div></td><td class="n">${E(x.incassato)}</td><td class="n">${E(x.daInc)}</td><td class="n">${E(x.costi)}</td><td class="n ${cls(x.mg)}"><b>${E(x.mg)}</b></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Nessun cantiere. Creane uno nella sezione Cantieri.</td></tr>'}</tbody></table></div></section>
+ <p class="sample">Importi IVA esclusa. I lavori eseguiti vengono dall’ultimo SAL di ogni preventivo accettato collegato al cantiere.</p>`}
+function vConto(k){const x=contoCalc(k);const kc=`data-c="cantieri" data-id="${esc(k.id)}"`;
+ const mv=x.mov.filter(m=>mvf==='tutti'||(mvf==='costi'?m.tipo!=='incasso':mvf==='dapagare'?m.tipo!=='incasso'&&!m.pagato:m.tipo===mvf)).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+ return `<a class="back" href="#contabilita">← Contabilità</a>
+ <div class="head"><h1>${esc(k.nome)}</h1><span class="chip ${esc(k.stato)}">${esc(SCANT[k.stato]||k.stato)}</span></div>
+ <div id="csum">${contoSum(k)}</div>
+ <section class="card"><div class="head"><h2>Stati di avanzamento lavori</h2></div>
+ ${x.ps.map(p=>{const t=tot(p),sl=salList(p.id),cap=capOf(p.id),last=sl[sl.length-1],lc=last?salCalc(last):null,a=cap?t.im*num(cap.anticipo)/100:0;
+ return `<div class="ctr"><div><b>Preventivo ${esc(p.numero)} · ${esc(p.oggetto||p.cliente||'')}</b><span class="mute" style="display:block">Contratto ${E(t.im)} · eseguito ${pct((lc?lc.perc:0)*100)}</span><div class="pb2"><em style="width:${Math.min(100,(lc?lc.perc:0)*100).toFixed(1)}%"></em></div></div>
+ <button class="btn pri" data-act="newSal" data-id="${esc(p.id)}">+ Nuovo SAL</button>
+ <div style="grid-column:1/-1">${a?`<label class="cbl"><input class="cb" type="checkbox" data-c="preventivi" data-id="${esc(p.id)}" data-k="antInc" ${p.antInc?'checked':''}> Anticipo del ${nf.format(num(cap.anticipo))}% da capitolato: ${E(a)} · ${p.antInc?'incassato':'da incassare'}</label>`:''}
+ ${sl.map(s=>{const c=salCalc(s);return `<a class="salr" href="#sal-${esc(s.id)}"><div><b>SAL n. ${esc(s.numero)}${s.finale?' · conto finale':''}</b><span> · ${fmtD(s.data)} · a tutto oggi ${E(c.cum)}</span></div><div class="r" style="text-align:right"><b class="num">${E(c.imp)}</b><br><span class="chip ${esc(s.stato)}">${esc(SSAL[s.stato]||s.stato)}</span></div></a>`}).join('')||'<p class="mute" style="margin-top:6px">Nessun SAL emesso per questo preventivo.</p>'}</div></div>`}).join('')||'<p class="empty">Nessun preventivo accettato per questo cantiere. Nel preventivo scegli questo cantiere in “Cantiere collegato” e metti lo stato su Accettato.</p>'}</section>
+ <section class="card"><div class="head"><h2>Costi e incassi</h2><div class="acts"><button class="btn" data-act="newMov" data-id="${esc(k.id)}" data-t="incasso">+ Incasso</button><button class="btn pri" data-act="newMov" data-id="${esc(k.id)}" data-t="materiali">+ Costo</button></div></div>
+ <div class="sortr"><select data-mvf aria-label="Filtra movimenti">${[['tutti','Tutti i movimenti'],['costi','Solo costi'],['dapagare','Costi da pagare'],...Object.entries(TIPI)].map(([a,b])=>`<option value="${a}" ${mvf===a?'selected':''}>${b}</option>`).join('')}</select>
+ <label class="cbl"><input class="cb" type="checkbox" ${kc} data-k="noProg" ${k.noProg?'checked':''}> Non contare la manodopera dal programma squadre</label></div>
+ <div class="lr mv lh"><span>Data</span><span>Tipo</span><span>Descrizione</span><span>Fornitore / cliente</span><span>N. documento</span><span style="text-align:right">Importo €</span><span>Pagato</span><span></span></div>
+ ${mv.map(m=>{const c=`data-c="movimenti" data-id="${esc(m.id)}"`;const ml=(l,h)=>`<label class="m"><span>${l}</span>${h}</label>`;return `<div class="lr mv">${ml('Data',inp(c,'data',m.data,'date'))}${ml('Tipo',selx(c,'tipo',m.tipo,Object.entries(TIPI)))}${ml('Descrizione',inp(c,'desc',m.desc,'text',0,'Descrizione'))}${ml('Fornitore / cliente',inp(c,'fornitore',m.fornitore))}${ml('N. documento',inp(c,'doc',m.doc,'text',0,'Fattura n.'))}${ml('Importo €',inp(c,'importo',m.importo,'number',1))}<label class="cbl"><input class="cb" type="checkbox" ${c} data-k="pagato" ${m.pagato?'checked':''} aria-label="Pagato"><span class="mute">${m.tipo==='incasso'?'incassato':'pagato'}</span></label>${delBtn('movimenti',m.id)}</div>`}).join('')||'<p class="empty">Nessun movimento. Registra fatture di fornitori, noli, subappalti e incassi.</p>'}
+ <p class="sample">Importi IVA esclusa. La manodopera dal programma è una stima: giornate passate × componenti della squadra × 8 ore × costo orario.</p></section>`}
+function edSal(s){const c=salCalc(s);const sc=`data-c="sal" data-id="${esc(s.id)}"`;const k=C.cantieri[s.cantiere];
+ if(!c)return `<a class="back" href="#contabilita">← Contabilità</a><p class="empty">Il preventivo di questo SAL è stato eliminato.</p>${delBtn('sal',s.id,'Elimina SAL')}`;
+ const p=c.p,pa=c.prev?c.prev.avanz||{}:{},av=s.avanz||{};
+ return `<a class="back" href="#conto-${esc(s.cantiere)}">← ${esc(k?k.nome:'Cantiere')}</a>
+ <div class="head"><h1>SAL n. ${esc(s.numero)}</h1><div class="acts">${dl?`<button class="btn pri" data-act="dlSal" data-id="${esc(s.id)}">Scarica documento</button>`:''}<button class="btn" data-act="copySal" data-id="${esc(s.id)}">Copia testo</button>${delBtn('sal',s.id,'Elimina')}</div></div>
+ <p class="mute" style="margin:-6px 0 14px">Preventivo ${esc(p.numero)} · ${esc(p.cliente||'')} · ${esc(p.oggetto||'')}</p>
+ <div class="split"><section class="card form">
+ ${fld('Numero',inp(sc,'numero',s.numero,'number',1))}${fld('Lavori a tutto il',inp(sc,'data',s.data,'date'))}${fld('Stato',selx(sc,'stato',s.stato,Object.entries(SSAL)))}
+ ${fld('Ritenuta di garanzia %',inp(sc,'ritenuta',s.ritenuta,'number',1))}${fld('Anticipo da recuperare %',inp(sc,'anticipo',s.anticipo,'number',1))}
+ <label class="cbl" style="grid-column:1/-1"><input class="cb" type="checkbox" ${sc} data-k="finale" ${s.finale?'checked':''}> Conto finale: svincola la ritenuta di garanzia e chiude il recupero dell’anticipo</label>
+ ${fld('Note',`<textarea ${sc} data-k="note" rows="3">${esc(s.note)}</textarea>`,'w')}</section><aside class="tot" id="tot">${salAside(s)}</aside></div>
+ <section class="card"><div class="head"><div><h2>Libretto delle misure</h2><p class="mute">Per ogni voce scrivi la quantità eseguita a tutto oggi, compresa quella dei SAL precedenti.</p></div>
+ <div class="add" style="margin:0"><input id="salpct" type="text" inputmode="decimal" placeholder="%" style="width:90px" aria-label="Percentuale"><button class="btn" data-act="salPct" data-id="${esc(s.id)}">Porta tutte le voci a questa %</button></div></div>
+ <div class="sr lh"><span>Voce</span><span>U.M.</span><span class="num">Contratto</span><span class="num">Precedente</span><span class="num">A tutto oggi</span><span class="num">Importo a oggi</span></div>
+ ${(p.righe||[]).map(r=>{const q=num(av[r.id]),qc=num(r.qta);return `<div class="sr"><span><b>${esc(r.desc||'(senza descrizione)')}</b><small>${E(r.prezzo)} / ${esc(r.um)}</small></span><label class="m"><span>U.M.</span>${esc(r.um)}</label><label class="m num"><span>Contratto</span>${nf.format(qc)}</label><label class="m num"><span>Precedente</span>${nf.format(num(pa[r.id]))}</label>
+ <label class="m"><span>A tutto oggi</span><input type="text" inputmode="decimal" autocomplete="off" data-av="${esc(r.id)}" data-sal="${esc(s.id)}" value="${q?esc(String(q).replace('.',',')):''}" placeholder="0" aria-label="Quantità a tutto oggi ${esc(r.desc)}"></label>
+ <span class="num"><b id="sa-${esc(r.id)}">${E(q*num(r.prezzo))}</b><small id="sp-${esc(r.id)}">${qc?pct(q/qc*100)+' eseguito':'—'}</small></span></div>`}).join('')||'<p class="empty">Il preventivo non ha voci.</p>'}</section>`}
+function salUpd(s,rid){const p=C.preventivi[s.prev];if(!p)return;const r=(p.righe||[]).find(x=>x.id===rid);if(r){const q=num((s.avanz||{})[rid]);const a=document.getElementById('sa-'+rid);if(a)a.textContent=E(q*num(r.prezzo));const b=document.getElementById('sp-'+rid);if(b)b.textContent=num(r.qta)?pct(q/num(r.qta)*100):'—'}const t=$('#tot');if(t)t.innerHTML=salAside(s)}
+function salDoc(s){const c=salCalc(s),p=c.p,pa=c.prev?c.prev.avanz||{}:{},av=s.avanz||{};
+ return docShell('SAL n. '+s.numero,`<div class="hd">${impBlock()}<div style="text-align:right">Committente<br><b>${esc(p.cliente)}</b><br>${esc(p.indirizzo)}</div></div>
+ <h1>Stato di avanzamento lavori n. ${esc(s.numero)}${s.finale?' – conto finale':''}</h1><p>Lavori eseguiti a tutto il ${fmtD(s.data)}<br>Oggetto: <b>${esc(p.oggetto)}</b><br>Contratto: preventivo n. ${esc(p.numero)} del ${fmtD(p.data)}, importo ${E(c.t.im)} oltre IVA</p>
+ <h2>Libretto delle misure</h2><table><thead><tr><th>N.</th><th>Descrizione</th><th>U.M.</th><th class="n">Contratto</th><th class="n">Precedente</th><th class="n">Attuale</th><th class="n">A tutto oggi</th><th class="n">Prezzo</th><th class="n">Importo</th></tr></thead><tbody>
+ ${(p.righe||[]).map((r,i)=>{const q=num(av[r.id]),q0=num(pa[r.id]);return `<tr><td>${i+1}</td><td>${esc(r.desc)}</td><td>${esc(r.um)}</td><td class="n">${nf.format(num(r.qta))}</td><td class="n">${nf.format(q0)}</td><td class="n">${nf.format(q-q0)}</td><td class="n">${nf.format(q)}</td><td class="n">${E(r.prezzo)}</td><td class="n">${E(q*num(r.prezzo))}</td></tr>`}).join('')}</tbody></table>
+ <h2>Certificato di pagamento</h2><table class="t" style="width:70%;margin-left:30%">${salRows(c,s).map(([a,b,g])=>`<tr${g?' class="g"':''}><td>${a}</td><td class="n">${b}</td></tr>`).join('')}</table>
+ ${s.note?`<h2>Note</h2><p>${esc(s.note).replace(/\n/g,'<br>')}</p>`:''}<div class="firme"><div>L’impresa</div><div>Il Direttore dei lavori</div><div>Il Committente</div></div>`)}
+function salText(s){const c=salCalc(s),p=c.p,av=s.avanz||{};return `STATO DI AVANZAMENTO LAVORI N. ${s.numero}${s.finale?' – CONTO FINALE':''}\nLavori a tutto il ${fmtD(s.data)}\n${imp().nome||''}\nCommittente: ${p.cliente||''}\nOggetto: ${p.oggetto||''}\nContratto: preventivo n. ${p.numero}\n\n`+(p.righe||[]).filter(r=>num(av[r.id])).map((r,i)=>`${i+1}. ${r.desc} — ${nf.format(num(av[r.id]))} di ${nf.format(num(r.qta))} ${r.um} × ${E(r.prezzo)} = ${E(num(av[r.id])*num(r.prezzo))}`).join('\n')+'\n\n'+salRows(c,s).map(([a,b])=>a+': '+b).join('\n')}
+
+/* ---------- magazzino ---------- */
+function magSum(){const all=L('magazzino');const val=all.reduce((s,v)=>s+num(v.qta)*num(v.val),0);const low=all.filter(v=>num(v.min)>0&&num(v.qta)<num(v.min)).length;const out=all.filter(v=>v.dove&&C.cantieri[v.dove]).length;
+ return `<div class="kpis"><div><span>Valore in magazzino</span><b>${E(val)}</b><small>${all.length} articoli · quantità × valore unitario</small></div>
+ <div><span>Sotto la scorta minima</span><b class="${low?'neg':''}">${low}</b><small>da riordinare</small></div>
+ <div><span>Fuori in cantiere</span><b>${out}</b><small>attrezzature e materiali assegnati</small></div></div>`}
+function vMag(){const ks=L('cantieri').filter(k=>k.stato!=='chiuso').sort(byName);
+ const all=L('magazzino').filter(v=>mzf==='tutti'||(mzf==='scorta'?num(v.min)>0&&num(v.qta)<num(v.min):mzf==='sede'?!(v.dove&&C.cantieri[v.dove]):v.dove===mzf)).sort((a,b)=>String(a.cat).localeCompare(String(b.cat))||String(a.desc).localeCompare(String(b.desc)));
+ const g={};all.forEach(v=>(g[v.cat||'Varie']=g[v.cat||'Varie']||[]).push(v));
+ const dove=v=>[['','Magazzino / sede'],...ks.map(k=>[k.id,k.nome]),...(v.dove&&C.cantieri[v.dove]&&C.cantieri[v.dove].stato==='chiuso'?[[v.dove,C.cantieri[v.dove].nome+' (chiuso)']]:[])];
+ const disp=L('magazzino').filter(v=>num(v.qta)>0).sort((a,b)=>String(a.desc).localeCompare(String(b.desc)));
+ return `<div class="head"><h1>Magazzino e attrezzature</h1><button class="btn pri" data-act="newMz">+ Nuovo articolo</button></div>
+ <div id="msum">${magSum()}</div>
+ <section class="card"><h2>Scarica materiale in cantiere</h2><p class="mute" style="margin:6px 0 12px">Toglie la quantità dal magazzino e la registra come costo materiali nella contabilità del cantiere.</p>
+ <div class="scar">${fld('Articolo',`<select id="scArt"><option value="">— scegli —</option>${disp.map(v=>`<option value="${esc(v.id)}">${esc(v.desc)} · ${nf.format(num(v.qta))} ${esc(v.um)}</option>`).join('')}</select>`)}${fld('Quantità','<input id="scQ" type="text" inputmode="decimal" placeholder="0">')}${fld('Cantiere',`<select id="scK">${ks.map(k=>`<option value="${esc(k.id)}">${esc(k.nome)}</option>`).join('')||'<option value="">Nessun cantiere attivo</option>'}</select>`)}<button class="btn pri" data-act="scarica">Scarica</button></div></section>
+ <div class="sortr"><input class="search" type="search" data-q placeholder="Cerca un articolo" aria-label="Cerca in magazzino"><select data-mzf aria-label="Filtra">${[['tutti','Tutti gli articoli'],['scorta','Sotto scorta minima'],['sede','In magazzino'],...ks.map(k=>[k.id,'In cantiere: '+k.nome])].map(([a,b])=>`<option value="${esc(a)}" ${mzf===a?'selected':''}>${esc(b)}</option>`).join('')}</select></div>
+ <section class="card"><div class="lr mz lh"><span>Articolo</span><span>Categoria</span><span>U.M.</span><span>Quantità</span><span>Scorta min.</span><span>Dove si trova</span><span>Valore un. €</span><span></span></div>
+ ${Object.keys(g).sort().map(c=>`<div class="qg"><h3>${esc(c)}</h3>${g[c].map(v=>{const a=`data-c="magazzino" data-id="${esc(v.id)}"`;const low=num(v.min)>0&&num(v.qta)<num(v.min);const ml=(l,h)=>`<label class="m"><span>${l}</span>${h}</label>`;
+ return `<div class="lr mz ${low?'low':''}" data-t="${esc((v.desc+' '+v.cat).toLowerCase())}">${ml('Articolo',inp(a,'desc',v.desc,'text',0,'Descrizione'))}${ml('Categoria',inp(a,'cat',v.cat))}${ml('U.M.',selx(a,'um',v.um,UMZ.includes(v.um)?UMZ.map(u=>[u,u]):[...UMZ.map(u=>[u,u]),[v.um,v.um]]))}
+ ${`<div class="m"><span>Quantità</span><div class="qty"><button class="x" data-act="mzq" data-id="${esc(v.id)}" data-d="-1" aria-label="Togli uno">−</button>${inp(a,'qta',v.qta,'number',1)}<button class="x" data-act="mzq" data-id="${esc(v.id)}" data-d="1" aria-label="Aggiungi uno">+</button></div></div>`}${ml('Scorta min.',inp(a,'min',v.min,'number',1))}${ml('Dove si trova',selx(a,'dove',v.dove||'',dove(v)))}${ml('Valore un. €',inp(a,'val',v.val,'number',1))}${delBtn('magazzino',v.id)}</div>`}).join('')}</div>`).join('')||'<p class="empty">Nessun articolo. Aggiungili dalla libreria qui sotto o con “Nuovo articolo”.</p>'}</section>
+ ${libHtml('mz')}`}
 
 /* ---------- listino ---------- */
 let lsort='cat';
@@ -445,7 +1143,8 @@ function vList(){
  <section class="card"><div class="lr li lh"><span>Descrizione</span><span>Categoria</span><span>U.M.</span><span>Nostro costo €</span><span>Vendita €</span><span style="text-align:right">Margine</span><span></span></div>
  ${all.map(v=>`<div class="lr li" data-t="${esc((v.desc+' '+v.cat).toLowerCase())}">${ml('desc','Descrizione',v)}${ml('cat','Categoria',v)}<label class="m"><span>U.M.</span>${umSel(`data-c="listino" data-id="${esc(v.id)}"`,v.um)}</label>${ml('costo','Nostro costo €',v)}${ml('prezzo','Vendita €',v)}<div class="mg" id="mgl-${esc(v.id)}">${mgHtml(v.costo,v.prezzo)}</div>${delBtn('listino',v.id)}</div>`).join('')||'<p class="empty">Listino vuoto.</p>'}</section>
  <p class="sample">Margine = (vendita − costo) ÷ vendita. Il costo è un dato interno: non compare mai nei preventivi e nei capitolati scaricati o copiati.</p>
- <p class="sample">Prezzi indicativi di esempio: sostituiscili con i tuoi.</p>`;
+ <p class="sample">Prezzi indicativi di esempio: sostituiscili con i tuoi.</p>
+ ${libHtml('lav')}`;
 }
 
 /* ---------- impresa ---------- */
@@ -508,17 +1207,38 @@ const A={
  matToPrev(){const R=matCalc();const pid=($('#matprev')||{}).value;const p=C.preventivi[pid];if(!p){toast('Crea prima un preventivo');return}if(!(R.net>0)){toast('Inserisci i metri quadri');return}if(!(R.cost>0)){toast('Inserisci i prezzi delle confezioni');return}
   const det=R.rows.map(r=>`${r.n} ${r.c.cl} ${r.c.nome.toLowerCase()} da ${nf.format(r.conf)} ${r.c.u}`).join(', ');
   (p.righe=p.righe||[]).push({id:uid(),desc:`Fornitura materiali ${R.m.nome.toLowerCase()} (${nf.format(R.net)} mq): ${det}`,um:'a corpo',qta:1,costo:r2(R.cost),prezzo:r2(R.cost*(1+ricM()/100))});save('preventivi',p.id);location.hash='preventivo-'+p.id;toast('Materiale aggiunto al preventivo')},
+ newSal(b){const p=P(b);if(!p)return;const sl=salList(p.id),last=sl[sl.length-1],cap=capOf(p.id)||{};
+  const s={id:uid(),prev:p.id,cantiere:p.cantiere,numero:last?num(last.numero)+1:1,data:iso(new Date()),stato:'emesso',ritenuta:last?num(last.ritenuta):(cap.ritenuta!==undefined?num(cap.ritenuta):5),anticipo:last?num(last.anticipo):num(cap.anticipo),finale:false,note:'',avanz:last?clone(last.avanz||{}):{}};
+  C.sal[s.id]=s;save('sal',s.id);location.hash='sal-'+s.id},
+ salPct(b){const s=C.sal[b.dataset.id],p=s&&C.preventivi[s.prev];if(!p)return;const v=num(($('#salpct')||{}).value);if(!(v>=0&&v<=100)){toast('Scrivi una percentuale tra 0 e 100');return}
+  s.avanz=s.avanz||{};(p.righe||[]).forEach(r=>s.avanz[r.id]=r2(num(r.qta)*v/100));save('sal',s.id);render();toast('Tutte le voci al '+pct(v))},
+ dlSal(b){const s=C.sal[b.dataset.id];if(s&&salCalc(s))download('SAL-'+fname(s.numero+'-'+(C.preventivi[s.prev].cliente||''))+'.html',salDoc(s))},
+ copySal(b){const s=C.sal[b.dataset.id];if(s&&salCalc(s))copy(salText(s))},
+ newMov(b){const id=uid();const t=b.dataset.t;C.movimenti[id]={id,cantiere:b.dataset.id,data:iso(new Date()),tipo:t,desc:'',fornitore:'',doc:'',importo:0,pagato:t==='incasso'};save('movimenti',id);if(mvf!=='tutti'){mvf='tutti'}render();const r=app.querySelector(`.lr.mv input[data-id="${CSS.escape(id)}"][data-k="desc"]`);r&&r.focus()},
+ newMz(){const id=uid();C.magazzino[id]={id,cat:'Varie',desc:'',um:'cad',qta:0,min:0,dove:'',val:0};save('magazzino',id);mzf='tutti';render();const r=app.querySelector(`.lr.mz input[data-id="${CSS.escape(id)}"][data-k="desc"]`);r&&r.focus()},
+ mzq(b){const v=C.magazzino[b.dataset.id];if(!v)return;v.qta=Math.max(0,r2(num(v.qta)+num(b.dataset.d)));save('magazzino',v.id);render()},
+ scarica(){const v=C.magazzino[($('#scArt')||{}).value],q=num(($('#scQ')||{}).value),k=C.cantieri[($('#scK')||{}).value];
+  if(!v){toast('Scegli un articolo');return}if(!(q>0)){toast('Scrivi la quantità');return}if(!k){toast('Scegli un cantiere');return}if(q>num(v.qta)){toast(`In magazzino ci sono solo ${nf.format(num(v.qta))} ${v.um}`);return}
+  v.qta=r2(num(v.qta)-q);save('magazzino',v.id);const id=uid();C.movimenti[id]={id,cantiere:k.id,data:iso(new Date()),tipo:'materiali',desc:`Da magazzino: ${nf.format(q)} ${v.um} ${v.desc}`,fornitore:'Magazzino',doc:'',importo:r2(q*num(v.val)),pagato:true};save('movimenti',id);render();toast(`Scaricato su ${k.nome}`)},
+ libAll(b){const k=b.dataset.lib,c=b.dataset.cat;app.querySelectorAll(`input[data-libit="${k}"]:not(:disabled)`).forEach(i=>{if(!c||i.dataset.cat===c)i.checked=true});if(c){const d=b.closest('details');if(d)d.open=true}},
+ libAdd(b){const k=b.dataset.lib,lb=LIBS[k];const have=new Set(L(lb.c).map(v=>norm(v.desc)));const objs=[];
+  app.querySelectorAll(`input[data-libit="${k}"]:checked`).forEach(i=>{const v=lb.items[+i.value];if(!v||have.has(norm(v.desc)))return;have.add(norm(v.desc));const id=uid();
+   objs.push(k==='lav'?{id,cat:v.cat,desc:v.desc,um:v.um,costo:v.v,prezzo:r2(v.v*(1+ric()/100))}:{id,cat:v.cat,desc:v.desc,um:v.um,qta:0,min:0,dove:'',val:v.v})});
+  bulk(lb.c,objs)},
  backup(){const o={impresa:C.config.impresa};COLS.forEach(k=>o[k]=L(k));copy(JSON.stringify(o,null,1))},
- del(b){if(!arm(b))return;const {c,id}=b.dataset;delete C[c][id];save(c,id);
+ del(b){if(!arm(b))return;const {c,id}=b.dataset;const ob=C[c][id]||{};delete C[c][id];save(c,id);
   if(c==='squadre'||c==='cantieri')for(const k in C.plan){const e=C.plan[k];if(e[c==='squadre'?'squadra':'cantiere']===id){delete C.plan[k];save('plan',k)}}
-  toast('Eliminato');if(sel===id)location.hash=c;else render()}
+  toast('Eliminato');if(sel===id)location.hash=c==='sal'?'conto-'+(ob.cantiere||''):c;else render()}
 };
 function setField(el){
  const {c,id,k,sub,sid}=el.dataset;let o=c==='config'?(C.config.impresa=C.config.impresa||{}):C[c]&&C[c][id];if(!o)return;
  if(sub){o=(o[sub]||[]).find(x=>x.id===sid);if(!o)return}
- o[k]=el.dataset.n?num(el.value):el.value;save(c,id);
- if(c==='preventivi'){const p=C.preventivi[id];if(sub){const r=o;const e=document.getElementById('imp-'+r.id);if(e)e.textContent=E(num(r.qta)*num(r.prezzo));const m=document.getElementById('mgr-'+r.id);if(m)m.innerHTML=mgHtml(r.costo,r.prezzo,num(r.qta))}const t=$('#tot');if(t)t.innerHTML=totHtml(p)}
- if(c==='capitolati'){const t=$('#tot');if(t)t.innerHTML=capAside(C.capitolati[id])}
+ o[k]=el.type==='checkbox'?el.checked:el.dataset.n?num(el.value):el.value;save(c,id);
+ if(c==='sal'&&kind==='sal'){const t=$('#tot');if(t)t.innerHTML=salAside(o)}
+ if(c==='movimenti'){const e=$('#csum'),k=C.cantieri[o.cantiere];if(e&&k)e.innerHTML=contoSum(k)}
+ if(c==='magazzino'){const e=$('#msum');if(e)e.innerHTML=magSum()}
+ if(c==='preventivi'&&view==='preventivi'){const p=C.preventivi[id];if(sub){const r=o;const e=document.getElementById('imp-'+r.id);if(e)e.textContent=E(num(r.qta)*num(r.prezzo));const m=document.getElementById('mgr-'+r.id);if(m)m.innerHTML=mgHtml(r.costo,r.prezzo,num(r.qta))}const t=$('#tot');if(t)t.innerHTML=totHtml(p)}
+ if(c==='capitolati'&&view==='capitolati'){const t=$('#tot');if(t)t.innerHTML=capAside(C.capitolati[id])}
  if(c==='listino'&&k==='costo'&&!(num(o.prezzo)>0)&&num(o.costo)>0){o.prezzo=r2(num(o.costo)*(1+ric()/100));const pi=app.querySelector(`input[data-c="listino"][data-id="${CSS.escape(id)}"][data-k="prezzo"]`);if(pi)pi.value=o.prezzo}
  if(c==='listino'){const m=document.getElementById('mgl-'+id);if(m)m.innerHTML=mgHtml(o.costo,o.prezzo)}
  if(c==='config'&&k==='ricaricoMat')matUpd();
@@ -529,19 +1249,23 @@ app.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.mk&&el.tagName!=='SELECT'){M[el.dataset.mk]=el.value.trim();matUpd();return}
  if(el.dataset.mf){const m=matOf();const cm=C.config.materiali=C.config.materiali||{};const o=(cm[m.id]=cm[m.id]||{})[el.dataset.mc]=cm[m.id][el.dataset.mc]||{};const v=el.value.trim();if(v==='')delete o[el.dataset.mf];else o[el.dataset.mf]=num(v);save('config','materiali');matUpd();return}
  if(el.dataset.quick){quickSet(el,false);return}
+ if(el.dataset.av){const s=C.sal[el.dataset.sal];if(!s)return;(s.avanz=s.avanz||{})[el.dataset.av]=num(el.value);save('sal',s.id);salUpd(s,el.dataset.av);return}
+ if(el.dataset.libit||el.dataset.mvf!==undefined||el.dataset.mzf!==undefined)return;
  if(el.dataset.k&&el.tagName!=='SELECT')setField(el)});
 app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.mk==='lav'){M.lav=el.value;M.f='';render();return}
  if(el.dataset.quick){quickSet(el,true);return}
  if(el.dataset.lsort!==undefined){lsort=el.value;render();return}
- if(el.tagName==='SELECT'&&el.dataset.k){setField(el);render();return}
+ if(el.dataset.mvf!==undefined){mvf=el.value;render();return}
+ if(el.dataset.mzf!==undefined){mzf=el.value;render();return}
+ if(el.dataset.k&&(el.tagName==='SELECT'||el.type==='checkbox')){setField(el);render();return}
  if(el.dataset.plan){const key=el.dataset.plan;if(el.value)C.plan[key]={data:el.dataset.d,squadra:el.dataset.s,cantiere:el.value};else delete C.plan[key];save('plan',key);render();return}
  if(el.dataset.addv&&el.value){const p=C.preventivi[el.dataset.addv],v=C.listino[el.value];if(p&&v){(p.righe=p.righe||[]).push({id:uid(),lid:v.id,desc:v.desc,um:v.um,qta:1,costo:num(v.costo),prezzo:num(v.prezzo)});save('preventivi',p.id);render();toast('Voce aggiunta: imposta la quantità')}return}
  if(el.dataset.mem){const s=C.squadre[el.dataset.mem];if(!s)return;const m=new Set(s.membri||[]);el.checked?m.add(el.value):m.delete(el.value);s.membri=[...m];save('squadre',s.id)}});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act])A[b.dataset.act](b,e)});
 
-const VIEWS=['preventivi','capitolati','squadre','cantieri','listino','materiali','impresa'];
-function route(){const h=location.hash.slice(1);const m=h.match(/^(preventivo|capitolato)-([a-z0-9]+)$/);if(m){view=m[1]==='preventivo'?'preventivi':'capitolati';sel=m[2]}else{view=VIEWS.includes(h)?h:'preventivi';sel=null}render();window.scrollTo(0,0)}
+const VIEWS=['preventivi','capitolati','squadre','cantieri','contabilita','magazzino','listino','materiali','impresa'];
+function route(){const h=location.hash.slice(1);const m=h.match(/^(preventivo|capitolato|sal|conto)-([a-z0-9]+)$/);if(m){kind=m[1];view={preventivo:'preventivi',capitolato:'capitolati',sal:'contabilita',conto:'contabilita'}[kind];sel=m[2]}else{kind='';view=VIEWS.includes(h)?h:'preventivi';sel=null}render();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 route();
 cu('downloads').then(x=>{dl=x;if(x&&loaded&&!editing())render()});
