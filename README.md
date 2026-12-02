@@ -13,6 +13,7 @@ App web per una piccola impresa di costruzioni: preventivi, capitolati d'appalto
 - **Magazzino**: attrezzature e materiali, scorte minime, ubicazione, scarico in cantiere.
 - **Listino prezzi**: costi e vendita con ricarico; libreria di circa 270 lavorazioni standard.
 - **Materiali**: quantità e confezioni da ordinare per 28 lavorazioni.
+- **Investimenti** (solo ufficio): scout di opportunità immobiliari. Strategie con fascia di budget, capitale allocato e rendimento minimo; link pronti ai portali (Immobiliare.it, Idealista, Casa.it, aste) con i filtri di ogni strategia; annunci incollati e letti in automatico; analisi con costi d’acquisto, lavori (a €/mq o da un preventivo del gestionale al costo interno), utile, ROI, rendita da affitto, sconto sul mercato, offerta massima e punteggio; zone con valori €/mq; terreni con calcolo da indice edificabile.
 - **Utenti**: accesso con email e password; ruoli *ufficio* e *caposquadra*. I capisquadra non vedono costi né margini, e la protezione è applicata nel database.
 
 ## Tecnologia

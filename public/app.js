@@ -1,5 +1,6 @@
 import {db as FDB,A as AUTH,configured,setRole,mergePriv,PRIV_COLS} from './fb.js';
 import {MODELLI} from './modelli.js';
+import {scout,SCOUT_COLS} from './scout.js';
 
 {
 const $=s=>document.querySelector(s);
@@ -21,8 +22,8 @@ const GG=['Lun','Mar','Mer','Gio','Ven','Sab'];
 const PAL=['#1f6feb','#e8590c','#2f9e44','#ae3ec9','#d6336c','#0c8599','#b08900','#5c7cfa'];
 const STATI={bozza:'Bozza',inviato:'Inviato',accettato:'Accettato',rifiutato:'Rifiutato'};
 const SCANT={attivo:'Attivo',sospeso:'Sospeso',chiuso:'Chiuso'};
-const COLS=['listino','preventivi','capitolati','cantieri','operai','squadre','plan','sal','movimenti','magazzino','prezzi'];
-const SOLO_UFF=['movimenti','prezzi'];
+const COLS=['listino','preventivi','capitolati','cantieri','operai','squadre','plan','sal','movimenti','magazzino','prezzi',...SCOUT_COLS];
+const SOLO_UFF=['movimenti','prezzi',...SCOUT_COLS];
 const TIPI={materiali:'Materiali',manodopera:'Manodopera',noli:'Noli e mezzi',subappalti:'Subappalti',spese:'Spese varie',incasso:'Incasso'};
 const TCOL={materiali:'#1f6feb',manodopera:'#e8590c',programma:'#f08c00',noli:'#ae3ec9',subappalti:'#0c8599',spese:'#868e96'};
 const SSAL={emesso:'Emesso',fatturato:'Fatturato',pagato:'Pagato'};
@@ -122,7 +123,7 @@ function render(){
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));
  $('#brand').textContent=imp().nome||'Gestionale cantieri';
  if(!loaded){app.innerHTML='<p class="empty">Caricamento archivio…</p>';return}
- app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,prezzi:vPrezzi,materiali:vMat,impresa:vImp,utenti:vUt}[view]||vPrev)();
+ app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,prezzi:vPrezzi,materiali:vMat,impresa:vImp,utenti:vUt,investimenti:()=>U()?S.view():'<p class="empty">Sezione riservata all’ufficio.</p>'}[view]||vPrev)();
 }
 
 /* ---------- preventivi ---------- */
@@ -1231,10 +1232,12 @@ const A={
  backup(){const o={impresa:C.config.impresa,materiali:C.config.materiali};COLS.forEach(k=>o[k]=L(k));copy(JSON.stringify(o,null,1))},
  del(b){if(!arm(b))return;const {c,id}=b.dataset;const ob=C[c][id]||{};delete C[c][id];save(c,id);
   if(c==='squadre'||c==='cantieri')for(const k in C.plan){const e=C.plan[k];if(e[c==='squadre'?'squadra':'cantiere']===id){delete C.plan[k];save('plan',k)}}
-  toast('Eliminato');if(c==='utenti'){render();return}if(sel===id)location.hash=c==='sal'?'conto-'+(ob.cantiere||''):c;else render()}
+  toast('Eliminato');if(c==='utenti'){render();return}if(sel===id)location.hash=c==='sal'?'conto-'+(ob.cantiere||''):c==='opportunita'?'investimenti':c;else render()}
 };
+const S=scout({C,L,save,render,toast,esc,E,num,nf,uid,iso,fld,inp,selx,delBtn,pct,arm,fmtD,tot,newPrevObj,state:()=>({sel,kind})});
+Object.assign(A,S.A);
 function setField(el){
- const {c,id,k,sub,sid}=el.dataset;let o=c==='config'?(C.config.impresa=C.config.impresa||{}):C[c]&&C[c][id];if(!o)return;
+ const {c,id,k,sub,sid}=el.dataset;if(c==='scoutcfg')S.ensureP();let o=c==='config'?(C.config.impresa=C.config.impresa||{}):C[c]&&C[c][id];if(!o)return;
  if(sub){o=(o[sub]||[]).find(x=>x.id===sid);if(!o)return}
  o[k]=el.type==='checkbox'?el.checked:el.dataset.n?num(el.value):el.value;save(c,id);
  if(c==='sal'&&kind==='sal'){const t=$('#tot');if(t)t.innerHTML=salAside(o)}
@@ -1245,9 +1248,11 @@ function setField(el){
  if(c==='listino'&&k==='costo'&&!(num(o.prezzo)>0)&&num(o.costo)>0){o.prezzo=r2(num(o.costo)*(1+ric()/100));const pi=app.querySelector(`input[data-c="listino"][data-id="${CSS.escape(id)}"][data-k="prezzo"]`);if(pi)pi.value=o.prezzo}
  if(c==='listino'){const m=document.getElementById('mgl-'+id);if(m)m.innerHTML=mgHtml(o.costo,o.prezzo)}
  if(c==='config'&&k==='ricaricoMat')matUpd();
+ if(SCOUT_COLS.includes(c))S.after(c,id);
  if(c==='config'&&k==='nome')$('#brand').textContent=el.value||'Gestionale cantieri';
 }
 app.addEventListener('input',e=>{const el=e.target;
+ if(S.input(el))return;
  if(el.matches('[data-q]')){const v=el.value.toLowerCase().trim();app.querySelectorAll('[data-t]').forEach(r=>r.hidden=!!v&&!r.dataset.t.includes(v));return}
  if(el.dataset.mk&&el.tagName!=='SELECT'){M[el.dataset.mk]=el.value.trim();matUpd();return}
  if(el.dataset.mf){const m=matOf();const cm=C.config.materiali=C.config.materiali||{};const o=(cm[m.id]=cm[m.id]||{})[el.dataset.mc]=cm[m.id][el.dataset.mc]||{};const v=el.value.trim();if(v==='')delete o[el.dataset.mf];else o[el.dataset.mf]=num(v);save('config','materiali');matUpd();return}
@@ -1262,6 +1267,7 @@ app.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.libit||el.dataset.mvf!==undefined||el.dataset.mzf!==undefined||el.dataset.pff!==undefined)return;
  if(el.dataset.k&&el.tagName!=='SELECT')setField(el)});
 app.addEventListener('change',e=>{const el=e.target;
+ if(S.change(el))return;
  if(el.dataset.mk==='lav'){M.lav=el.value;M.f='';render();return}
  if(el.dataset.quick){quickSet(el,true);return}
  if(el.dataset.lsort!==undefined){lsort=el.value;render();return}
@@ -1282,8 +1288,8 @@ app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.mem){const s=C.squadre[el.dataset.mem];if(!s)return;const m=new Set(s.membri||[]);el.checked?m.add(el.value):m.delete(el.value);s.membri=[...m];save('squadre',s.id)}});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){if(b.tagName==='A')e.preventDefault();A[b.dataset.act](b,e)}});
 
-const VIEWS=['preventivi','capitolati','squadre','cantieri','contabilita','magazzino','listino','prezzi','materiali','impresa','utenti'];
-function route(){const h=location.hash.slice(1);const m=h.match(/^(preventivo|capitolato|sal|conto)-([a-z0-9]+)$/);if(m){kind=m[1];view={preventivo:'preventivi',capitolato:'capitolati',sal:'contabilita',conto:'contabilita'}[kind];sel=m[2]}else{kind='';view=VIEWS.includes(h)?h:'preventivi';sel=null}render();window.scrollTo(0,0)}
+const VIEWS=['preventivi','capitolati','squadre','cantieri','contabilita','magazzino','listino','prezzi','materiali','investimenti','impresa','utenti'];
+function route(){const h=location.hash.slice(1);const m=h.match(/^(preventivo|capitolato|sal|conto|opportunita)-([a-z0-9]+)$/);if(m){kind=m[1];view={preventivo:'preventivi',capitolato:'capitolati',sal:'contabilita',conto:'contabilita',opportunita:'investimenti'}[kind];sel=m[2]}else{kind='';view=VIEWS.includes(h)?h:'preventivi';sel=null}render();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 db=FDB;
 dl={async save({filename,data}){const w=window.open('','_blank');if(!w){const e=new Error('popup');e.code='popup';throw e}

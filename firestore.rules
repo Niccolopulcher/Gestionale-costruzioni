@@ -36,6 +36,11 @@ service cloud.firestore {
       allow read, write: if ufficio();
     }
 
+    // Scout investimenti immobiliari: opportunità, strategie e budget, zone, parametri. Solo ufficio.
+    match /{col}/{id} {
+      allow read, write: if ufficio() && col in ['opportunita', 'strategie', 'zone', 'scoutcfg'];
+    }
+
     match /movimenti/{id} {
       allow read, update, delete: if ufficio();
       allow create: if staff();
