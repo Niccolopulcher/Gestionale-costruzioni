@@ -36,9 +36,11 @@ service cloud.firestore {
       allow read, write: if ufficio();
     }
 
-    // Scout investimenti immobiliari: opportunità, strategie e budget, zone, parametri. Solo ufficio.
+    // Scout investimenti immobiliari: opportunità, strategie e budget, zone, parametri.
+    // Solo il titolare: tenere l'elenco uguale a SCOUT_OWNERS in public/scout.js.
+    function scoutOwner() { return ufficio() && email() in ['tua-email@esempio.it']; }
     match /{col}/{id} {
-      allow read, write: if ufficio() && col in ['opportunita', 'strategie', 'zone', 'scoutcfg'];
+      allow read, write: if scoutOwner() && col in ['opportunita', 'strategie', 'zone', 'scoutcfg'];
     }
 
     match /movimenti/{id} {

@@ -1,6 +1,6 @@
 import {db as FDB,A as AUTH,configured,setRole,mergePriv,PRIV_COLS} from './fb.js';
 import {MODELLI} from './modelli.js';
-import {scout,SCOUT_COLS} from './scout.js';
+import {scout,SCOUT_COLS,SCOUT_OWNERS} from './scout.js';
 
 {
 const $=s=>document.querySelector(s);
@@ -30,6 +30,7 @@ const SSAL={emesso:'Emesso',fatturato:'Fatturato',pagato:'Pagato'};
 const UMZ=['cad','pz','sacchi','kg','mq','ml','mc','L','conf','rotoli','barre','secchi'];
 const C={config:{impresa:null},utenti:{}};COLS.forEach(k=>C[k]={});
 let impText='',importing=false;let ROLE='',ME=null,authState='loading',authMsg='',authMail='';const U=()=>ROLE==='ufficio';
+const SC=()=>U()&&!!ME&&SCOUT_OWNERS.map(e=>e.toLowerCase()).includes(String(ME.email||'').toLowerCase());
 const L=k=>Object.values(C[k]);
 const byName=(a,b)=>String(a.nome||'').localeCompare(String(b.nome||''));
 const col=k=>PAL[(num(k&&k.colore))%PAL.length];
@@ -78,7 +79,7 @@ let lt;function later(){clearTimeout(lt);lt=setTimeout(()=>{if(editing())pending
 app.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing())render()},450));
 const PV={};
 function subscribe(){
- const cols=COLS.filter(k=>U()||!SOLO_UFF.includes(k)).concat(U()?['utenti']:[]);
+ const cols=COLS.filter(k=>(U()||!SOLO_UFF.includes(k))&&(SC()||!SCOUT_COLS.includes(k))).concat(U()?['utenti']:[]);
  const privs=U()?PRIV_COLS.map(c=>'priv_'+c):[];
  let got=0;const need=cols.length+privs.length+2;
  const tm=setTimeout(()=>{if(got<need){setStat('Senza rete: lavori sui dati salvati sul dispositivo',1);if(!loaded){loaded=true;render()}}},10000);
@@ -118,12 +119,12 @@ const delBtn=(c,id,label)=>`<button class="${label?'btn dan':'x'}" data-act="del
 function render(){
  pending=false;
  document.body.classList.toggle('out',authState!=='ready');document.body.classList.toggle('capo',ROLE==='capo');
- $('#logout').hidden=!ME;
+ $('#logout').hidden=!ME;$('#navinv').hidden=!SC();
  if(authState!=='ready'){app.innerHTML=authView();return}
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));
  $('#brand').textContent=imp().nome||'Gestionale cantieri';
  if(!loaded){app.innerHTML='<p class="empty">Caricamento archivio…</p>';return}
- app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,prezzi:vPrezzi,materiali:vMat,impresa:vImp,utenti:vUt,investimenti:()=>U()?S.view():'<p class="empty">Sezione riservata all’ufficio.</p>'}[view]||vPrev)();
+ app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,prezzi:vPrezzi,materiali:vMat,impresa:vImp,utenti:vUt,investimenti:()=>SC()?S.view():'<p class="empty">Sezione non disponibile.</p>'}[view]||vPrev)();
 }
 
 /* ---------- preventivi ---------- */
@@ -1216,7 +1217,7 @@ const A={
  async importa(b){const ta=$('#imptxt');if(ta&&ta.value)impText=ta.value;let o;try{o=JSON.parse(impText)}catch(e){toast(impText?'Il testo incollato non è un backup valido':'Scegli un file o incolla il testo del backup');return}
   if(!o||typeof o!=='object'){toast('Il testo incollato non è un backup valido');return}
   if(importing)return;importing=true;b.disabled=true;b.textContent='Importazione in corso…';const jobs=[];
-  COLS.forEach(k=>{(Array.isArray(o[k])?o[k]:[]).forEach(d=>{if(d&&d.id){C[k][d.id]=d;jobs.push([k+'/'+d.id,d])}})});
+  COLS.filter(k=>SC()||!SCOUT_COLS.includes(k)).forEach(k=>{(Array.isArray(o[k])?o[k]:[]).forEach(d=>{if(d&&d.id){C[k][d.id]=d;jobs.push([k+'/'+d.id,d])}})});
   if(o.impresa){C.config.impresa=o.impresa;jobs.push(['config/impresa',o.impresa])}
   if(o.materiali){const cm=C.config.materiali=C.config.materiali||{};for(const m in o.materiali){cm[m]=cm[m]||{};for(const c in o.materiali[m])cm[m][c]=Object.assign(cm[m][c]||{},o.materiali[m][c])}jobs.push(['config/materiali',cm])}
   jobs.forEach(([p])=>dirty[p]=1);render();let i=0,ko=0;

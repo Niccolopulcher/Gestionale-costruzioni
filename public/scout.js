@@ -7,6 +7,8 @@
 // - I lavori si stimano a €/mq oppure collegando un preventivo del gestionale (costo interno).
 
 export const SCOUT_COLS=['opportunita','strategie','zone','scoutcfg'];
+// Chi può vedere la sezione (email di accesso, in minuscolo). Va tenuta uguale a scoutOwner() in firestore.rules.
+export const SCOUT_OWNERS=['tua-email@esempio.it'];
 
 export function scout(X){
 const {C,L,save,render,toast,esc,E,num,nf,uid,iso,fld,inp,selx,delBtn,pct,arm,fmtD,tot,newPrevObj,state}=X;

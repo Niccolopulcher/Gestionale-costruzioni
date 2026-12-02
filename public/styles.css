@@ -239,3 +239,4 @@ body.out #stat{display:none}
 .row .score.top{color:var(--ok)}.row .score.ok{color:light-dark(#2342a8,#a5b8ff)}.row .score.mid{color:light-dark(#8a5a00,#ffd43b)}.row .score.ko{color:var(--warn)}.row .score.nd{color:var(--mute)}
 .row .chip{display:inline-block}
 #oan dd{white-space:normal;text-align:right}
+nav a[hidden]{display:none}
