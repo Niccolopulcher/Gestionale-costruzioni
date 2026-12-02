@@ -27,7 +27,7 @@ const TCOL={materiali:'#1f6feb',manodopera:'#e8590c',programma:'#f08c00',noli:'#
 const SSAL={emesso:'Emesso',fatturato:'Fatturato',pagato:'Pagato'};
 const UMZ=['cad','pz','sacchi','kg','mq','ml','mc','L','conf','rotoli','barre','secchi'];
 const C={config:{impresa:null},utenti:{}};COLS.forEach(k=>C[k]={});
-let ROLE='',ME=null,authState='loading',authMsg='',authMail='';const U=()=>ROLE==='ufficio';
+let impText='',importing=false;let ROLE='',ME=null,authState='loading',authMsg='',authMail='';const U=()=>ROLE==='ufficio';
 const L=k=>Object.values(C[k]);
 const byName=(a,b)=>String(a.nome||'').localeCompare(String(b.nome||''));
 const col=k=>PAL[(num(k&&k.colore))%PAL.length];
@@ -71,7 +71,8 @@ async function flush(p,c,id){
 }
 function editing(){const a=document.activeElement;return a&&app.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
 let lt;function later(){clearTimeout(lt);lt=setTimeout(()=>{if(editing())pending=true;else render()},150)}
-app.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing())render()},0));
+// Su tablet e telefono il tocco su un pulsante arriva dopo l'uscita dal campo: aspetto prima di ridisegnare, altrimenti il tocco va perso.
+app.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing())render()},450));
 const PV={};
 function subscribe(){
  const cols=COLS.filter(k=>U()||!SOLO_UFF.includes(k)).concat(U()?['utenti']:[]);
@@ -990,8 +991,8 @@ function vImp(){
  <section class="card"><h2>Copia di sicurezza</h2><p class="mute" style="margin:8px 0 12px">Copia tutti i dati in formato testo (JSON) da conservare altrove.</p><button class="btn" data-act="backup">Copia backup</button></section>
  <section class="card"><h2>Importa dati</h2><p class="mute" style="margin:8px 0 12px">Per portare qui i dati del vecchio gestionale: lì vai in Impresa, premi “Copia backup”, poi incolla il testo qui sotto. Le voci con lo stesso codice vengono sovrascritte.</p>
  <label class="f" style="margin-bottom:10px"><span>Da file (.json)</span><input id="impfile" type="file" accept=".json,application/json"></label>
- <textarea id="imptxt" rows="6" placeholder='{"impresa":…,"listino":[…],…}' aria-label="Testo del backup"></textarea>
- <div class="add"><button class="btn pri" data-act="importa">Importa</button></div></section>`;
+ <textarea id="imptxt" rows="6" placeholder='{"impresa":…,"listino":[…],…}' aria-label="Testo del backup">${esc(impText)}</textarea>
+ <div class="add"><button class="btn pri" data-act="importa" ${importing?'disabled':''}>${importing?'Importazione in corso…':'Importa'}</button></div></section>`;
 }
 
 /* ---------- prezzi fornitori ---------- */
@@ -1129,15 +1130,15 @@ const A={
  addUt(){const em=($('#ue')||{}).value.trim().toLowerCase(),nm=($('#un')||{}).value.trim(),r=($('#ur')||{}).value;
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Scrivi un’email valida');return}if(C.utenti[em]){toast('Questa email c’è già');return}
   C.utenti[em]={id:em,email:em,nome:nm,ruolo:r};save('utenti',em);render();toast('Utente aggiunto: ora può fare il primo accesso')},
- async importa(b){let o;try{o=JSON.parse(($('#imptxt')||{}).value)}catch(e){toast('Il testo incollato non è un backup valido');return}
+ async importa(b){const ta=$('#imptxt');if(ta&&ta.value)impText=ta.value;let o;try{o=JSON.parse(impText)}catch(e){toast(impText?'Il testo incollato non è un backup valido':'Scegli un file o incolla il testo del backup');return}
   if(!o||typeof o!=='object'){toast('Il testo incollato non è un backup valido');return}
-  if(!arm(b))return;const jobs=[];
+  if(importing)return;importing=true;b.disabled=true;b.textContent='Importazione in corso…';const jobs=[];
   COLS.forEach(k=>{(Array.isArray(o[k])?o[k]:[]).forEach(d=>{if(d&&d.id){C[k][d.id]=d;jobs.push([k+'/'+d.id,d])}})});
   if(o.impresa){C.config.impresa=o.impresa;jobs.push(['config/impresa',o.impresa])}
   if(o.materiali){const cm=C.config.materiali=C.config.materiali||{};for(const m in o.materiali){cm[m]=cm[m]||{};for(const c in o.materiali[m])cm[m][c]=Object.assign(cm[m][c]||{},o.materiali[m][c])}jobs.push(['config/materiali',cm])}
   jobs.forEach(([p])=>dirty[p]=1);render();let i=0,ko=0;
   for(let j=0;j<jobs.length;j+=10){await Promise.all(jobs.slice(j,j+10).map(([p,d])=>db.doc(p).set(clone(d)).then(()=>{dirty[p]=0;i++}).catch(()=>{ko++})));setStat(`Importazione ${i} di ${jobs.length}…`)}
-  setStat(ko?`Importati ${i}, non riusciti ${ko}`:'Tutto salvato',!!ko);toast(`Importati ${i} elementi`)},
+  setStat(ko?`Importati ${i}, non riusciti ${ko}`:'Tutto salvato',!!ko);importing=false;if(!ko)impText='';toast(ko?`Importati ${i} elementi, ${ko} non riusciti: riprova`:`Importati ${i} elementi`);render()},
  backup(){const o={impresa:C.config.impresa,materiali:C.config.materiali};COLS.forEach(k=>o[k]=L(k));copy(JSON.stringify(o,null,1))},
  del(b){if(!arm(b))return;const {c,id}=b.dataset;const ob=C[c][id]||{};delete C[c][id];save(c,id);
   if(c==='squadre'||c==='cantieri')for(const k in C.plan){const e=C.plan[k];if(e[c==='squadre'?'squadra':'cantiere']===id){delete C.plan[k];save('plan',k)}}
@@ -1162,6 +1163,7 @@ app.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.mk&&el.tagName!=='SELECT'){M[el.dataset.mk]=el.value.trim();matUpd();return}
  if(el.dataset.mf){const m=matOf();const cm=C.config.materiali=C.config.materiali||{};const o=(cm[m.id]=cm[m.id]||{})[el.dataset.mc]=cm[m.id][el.dataset.mc]||{};const v=el.value.trim();if(v==='')delete o[el.dataset.mf];else o[el.dataset.mf]=num(v);save('config','materiali');matUpd();return}
  if(el.dataset.quick){quickSet(el,false);return}
+ if(el.id==='imptxt'){impText=el.value;return}
  if(el.dataset.av){const s=C.sal[el.dataset.sal];if(!s)return;(s.avanz=s.avanz||{})[el.dataset.av]=num(el.value);save('sal',s.id);salUpd(s,el.dataset.av);return}
  if(el.dataset.libit||el.dataset.mvf!==undefined||el.dataset.mzf!==undefined||el.dataset.pff!==undefined)return;
  if(el.dataset.k&&el.tagName!=='SELECT')setField(el)});
@@ -1172,7 +1174,7 @@ app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.mvf!==undefined){mvf=el.value;render();return}
  if(el.dataset.mzf!==undefined){mzf=el.value;render();return}
  if(el.dataset.pff!==undefined){pff=el.value;render();return}
- if(el.id==='impfile'&&el.files&&el.files[0]){el.files[0].text().then(t=>{const ta=$('#imptxt');if(ta)ta.value=t;toast('File caricato: premi Importa')});return}
+ if(el.id==='impfile'&&el.files&&el.files[0]){el.files[0].text().then(t=>{impText=t;const ta=$('#imptxt');if(ta)ta.value=t;toast('File caricato: premi Importa')});return}
  if(el.dataset.k&&(el.tagName==='SELECT'||el.type==='checkbox')){setField(el);render();return}
  if(el.dataset.plan){const key=el.dataset.plan;if(el.value)C.plan[key]={data:el.dataset.d,squadra:el.dataset.s,cantiere:el.value};else delete C.plan[key];save('plan',key);render();return}
  if(el.dataset.addv&&el.value){const p=C.preventivi[el.dataset.addv],v=C.listino[el.value];if(p&&v){(p.righe=p.righe||[]).push({id:uid(),lid:v.id,desc:v.desc,um:v.um,qta:1,costo:num(v.costo),prezzo:num(v.prezzo)});save('preventivi',p.id);render();toast('Voce aggiunta: imposta la quantità')}return}
