@@ -1,0 +1,32 @@
+# Pubblica l'app su Firebase Hosting (https://gestionale-indra.web.app) a ogni aggiornamento del codice.
+# Richiede il segreto FIREBASE_SERVICE_ACCOUNT (chiave di un account di servizio con ruolo "Firebase Hosting Admin"):
+# vedi GUIDA.md, "Pubblicazione automatica".
+name: Pubblica app
+
+on:
+  push:
+    branches: [main, claude/confident-gauss-rpkohe]
+    paths: ['public/**', 'firebase.json', '.github/workflows/pubblica.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controlla che la chiave sia configurata
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::Manca il segreto FIREBASE_SERVICE_ACCOUNT: segui GUIDA.md, Pubblicazione automatica"; exit 1; fi
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: gestionale-indra

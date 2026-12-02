@@ -17,11 +17,11 @@ if(app&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParam
 
 /* Campi riservati: per ogni raccolta, cosa togliere dal documento pubblico e salvare in priv_<raccolta>. */
 const PRIV={
- listino:{split:d=>({costo:d.costo??0}),strip:d=>{delete d.costo}},
+ listino:{split:d=>({costo:d.costo??0,an:d.an??null}),strip:d=>{delete d.costo;delete d.an}},
  operai:{split:d=>({costo:d.costo??0}),strip:d=>{delete d.costo}},
  preventivi:{split:d=>({righe:Object.fromEntries((d.righe||[]).map(r=>[r.id,r.costo??0]))}),strip:d=>{(d.righe||[]).forEach(r=>{delete r.costo})}},
- config:{split:(d,id)=>id==='impresa'?{ricarico:d.ricarico??'',ricaricoMat:d.ricaricoMat??''}:matPrezzi(d),
-  strip:(d,id)=>{if(id==='impresa'){delete d.ricarico;delete d.ricaricoMat}else eachComp(d,o=>{delete o.prezzo})}}
+ config:{split:(d,id)=>id==='impresa'?{ricarico:d.ricarico??'',ricaricoMat:d.ricaricoMat??'',costoOrario:d.costoOrario??''}:matPrezzi(d),
+  strip:(d,id)=>{if(id==='impresa'){delete d.ricarico;delete d.ricaricoMat;delete d.costoOrario}else eachComp(d,o=>{delete o.prezzo})}}
 };
 // config/materiali: {lavorazione:{componente:{resa,conf,prezzo}}}: il prezzo d'acquisto è riservato.
 function eachComp(d,f){for(const m in d||{})for(const c in d[m]||{})if(d[m][c]&&typeof d[m][c]==='object')f(d[m][c],m,c)}

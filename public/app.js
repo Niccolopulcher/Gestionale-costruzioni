@@ -1,4 +1,5 @@
 import {db as FDB,A as AUTH,configured,setRole,mergePriv,PRIV_COLS} from './fb.js';
+import {MODELLI} from './modelli.js';
 
 {
 const $=s=>document.querySelector(s);
@@ -34,6 +35,7 @@ const col=k=>PAL[(num(k&&k.colore))%PAL.length];
 const imp=()=>C.config.impresa||{};
 const ric=()=>{const r=imp().ricarico;return r===undefined||r===''?36:num(r)};
 const r2=n=>Math.round(n*100)/100;
+const costoOr=()=>{const c=imp().costoOrario;return c===undefined||c===''?31:num(c)};
 const ricM=()=>{const r=imp().ricaricoMat;return r===undefined||r===''?10:num(r)};
 const UM=['mq','ml','mc','cad','kg','t','ore','giorni','a corpo'];
 const corpo=u=>String(u||'').trim().toLowerCase()==='a corpo';
@@ -130,7 +132,7 @@ function vPrev(){
  const of=k=>all.filter(p=>p.stato===k);
  const sum=k=>of(k).reduce((s,p)=>s+tot(p).im,0);
  const dec=of('accettato').length+of('rifiutato').length;
- return `<div class="head"><h1>Preventivi</h1><button class="btn pri" data-act="newPrev">+ Nuovo preventivo</button></div>
+ return `<div class="head"><h1>Preventivi</h1><div class="acts"><select data-modello aria-label="Nuovo preventivo da modello" style="width:auto"><option value="">+ Nuovo da modello…</option>${MODELLI.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select><button class="btn pri" data-act="newPrev">+ Nuovo preventivo</button></div></div>
  <div class="kpis"><div><span>In attesa di risposta</span><b>${E(sum('inviato'))}</b><small>${of('inviato').length} inviati · imponibile</small></div>
  <div><span>Acquisiti</span><b>${E(sum('accettato'))}</b><small>${of('accettato').length} accettati${U()?' · margine '+(()=>{const a=of('accettato').map(tot);const n=a.reduce((s,t)=>s+t.lav-t.sc,0);return n?pct(a.reduce((s,t)=>s+t.mg,0)/n*100):'—'})():''}</small></div>
  <div><span>Tasso di accettazione</span><b>${dec?Math.round(of('accettato').length/dec*100)+'%':'—'}</b><small>su ${dec} preventivi decisi</small></div></div>
@@ -158,17 +160,20 @@ function edPrev(p){
  ${fld('Aliquota IVA',selx(c,'iva',p.iva,[['10','10% ristrutturazione'],['22','22% ordinaria'],['4','4% prima casa'],['0','0% esente / rev. charge']],1))}
  ${fld('Note e condizioni',`<textarea ${c} data-k="note" rows="4">${esc(p.note)}</textarea>`,'w')}
  </section><aside class="tot" id="tot">${totHtml(p)}</aside></div>
- ${quickHtml(p,g)}
- <section class="card"><div class="head"><h2>Computo lavori</h2><span class="mute">${(p.righe||[]).length} voci</span></div>
+ <section class="card" id="misbox">${misHtml(p)}</section>
+ <section class="card"><div class="head"><h2>Computo lavori</h2><div class="acts"><span class="mute" style="align-self:center">${(p.righe||[]).length} voci${(p.righe||[]).filter(r=>!(num(r.prezzo)>0)).length?` · <b class="neg">${(p.righe||[]).filter(r=>!(num(r.prezzo)>0)).length} senza prezzo</b>`:''}</span><label class="btn" style="display:inline-flex;align-items:center">Importa computo Excel<input type="file" data-cme="${esc(p.id)}" accept=".xls,.xlsx,.ods,.csv" hidden></label></div></div>
+ ${listinoDatalist()}
  <div class="rh"><span>Descrizione</span><span>U.M.</span><span>Q.tà</span>${U()?'<span>Costo un.</span>':''}<span>Vendita un.</span><span>${U()?'Importo · margine':'Importo'}</span><span></span></div>
  ${(p.righe||[]).map(r=>{const rc=`${c} data-sub="righe" data-sid="${esc(r.id)}"`;const nb=(k,l)=>`<label class="m"><span>${l}</span><input ${rc} data-k="${k}" data-n="1" type="number" step="any" inputmode="decimal" value="${esc(r[k])}" aria-label="${l}"></label>`;return `<div class="riga">
- <textarea ${rc} data-k="desc" rows="2" placeholder="Descrizione lavorazione" aria-label="Descrizione">${esc(r.desc)}</textarea>
+ <div class="rdesc"><textarea ${rc} data-k="desc" rows="2" placeholder="Descrizione lavorazione" aria-label="Descrizione">${esc(r.desc)}</textarea>
+ <div class="rtools">${r.mis?`<span class="chip">quantità dalle misure: ${esc((MISK[r.mis]||r.mis).toLowerCase())}</span>`:''}<input class="rlist ${num(r.prezzo)>0?'':'need'}" list="dl-listino" data-rlist="${esc(p.id)}" data-sid="${esc(r.id)}" placeholder="${num(r.prezzo)>0?'Cambia prezzo dal listino…':'Prezzo dal listino…'}" aria-label="Prezzo dal listino"></div></div>
  <label class="m"><span>U.M.</span><input ${rc} data-k="um" value="${esc(r.um)}" aria-label="Unità di misura"></label>
  ${nb('qta','Q.tà')}${U()?nb('costo','Costo un. €'):''}${nb('prezzo','Vendita un. €')}
  <div class="imp"><b class="num" id="imp-${esc(r.id)}">${E(num(r.qta)*num(r.prezzo))}</b><span id="mgr-${esc(r.id)}">${U()?mgHtml(r.costo,r.prezzo,num(r.qta)):''}</span></div>
  <button class="x" data-act="delRiga" data-id="${esc(p.id)}" data-sid="${esc(r.id)}" aria-label="Rimuovi voce">×</button></div>`}).join('')||'<p class="empty">Nessuna voce: aggiungila dal listino o scrivi una riga libera.</p>'}
  <div class="add"><select data-addv="${esc(p.id)}" aria-label="Aggiungi voce dal listino"><option value="">Aggiungi voce dal listino…</option>${Object.keys(g).sort().map(k=>`<optgroup label="${esc(k)}">${g[k].map(v=>`<option value="${esc(v.id)}">${esc(v.desc)} — ${E(v.prezzo)}/${esc(v.um)}${U()&&num(v.costo)>0&&num(v.prezzo)>0?' · margine '+pct((num(v.prezzo)-num(v.costo))/num(v.prezzo)*100):''}</option>`).join('')}</optgroup>`).join('')}</select>
- <button class="btn" data-act="addRiga" data-id="${esc(p.id)}">+ Riga libera</button></div></section>`;
+ <button class="btn" data-act="addRiga" data-id="${esc(p.id)}">+ Riga libera</button></div></section>
+ ${quickHtml(p,g)}`;
 }
 
 
@@ -184,6 +189,82 @@ function quickSet(el,final){const p=C.preventivi[el.dataset.quick],v=C.listino[e
  save('preventivi',p.id);const t=tot(p);const i=document.getElementById('qi-'+v.id);if(i)i.textContent=r&&q>0?E(num(r.qta)*num(r.prezzo)):'';
  const row=el.closest('.qr');if(row)row.classList.toggle('on',!!(r&&q>0));const qt=$('#qtot');if(qt)qt.textContent=E(t.lav);const tb=$('#tot');if(tb)tb.innerHTML=totHtml(p);pending=true}
 
+
+/* ---------- misure dei locali ---------- */
+const MISK={pavimento:'Pavimento (tutti i locali)',pavimento_nb:'Pavimento esclusi i bagni',bagni:'Pavimento dei bagni',soffitti:'Soffitti',battiscopa:'Battiscopa',pareti:'Pareti da rasare',rivestimenti:'Rivestimenti dei bagni',tinteggiatura:'Tinteggiatura pareti e soffitti'};
+const MISU={pavimento:'mq',pavimento_nb:'mq',bagni:'mq',soffitti:'mq',battiscopa:'ml',pareti:'mq',rivestimenti:'mq',tinteggiatura:'mq'};
+function misCalc(p){const m=p.mis||{};const H=num(m.h)||2.7;const L=m.locali||[];const o={pavimento:0,pavimento_nb:0,bagni:0,soffitti:0,battiscopa:0,pareti:0,rivestimenti:0,tinteggiatura:0};
+ L.forEach(l=>{const a=num(l.l)*num(l.w),per=2*(num(l.l)+num(l.w)),po=num(l.porte),fi=num(l.fin);if(!(a>0))return;o.pavimento+=a;o.soffitti+=a;
+  if(l.bagno){o.bagni+=a;o.rivestimenti+=Math.max(0,per*1.2+1.8-po*0.8*1.2);o.pareti+=Math.max(0,per*(H-1.2)-po*0.8*Math.max(0,2.1-1.2)-1.8-fi*0.5)}
+  else{o.pavimento_nb+=a;o.battiscopa+=Math.max(0,per-po*0.8);o.pareti+=Math.max(0,per*H-po*0.8*2.1-fi*1.5)}});
+ o.tinteggiatura=o.pareti+o.soffitti;for(const k in o)o[k]=r2(o[k]);return o}
+function misApply(p){const q=misCalc(p);(p.righe||[]).forEach(r=>{if(r.mis&&r.mis in q)r.qta=q[r.mis]})}
+function misHtml(p){const m=p.mis||{locali:[]},q=misCalc(p),R=p.righe||[];const pid=esc(p.id);
+ const ni=(i,k,v,ph,w)=>`<input type="text" inputmode="decimal" autocomplete="off" data-misl="${pid}" data-i="${i}" data-f="${k}" value="${v===undefined||v===''||v===null?'':esc(String(v).replace('.',','))}" placeholder="${ph||''}" ${w?`style="width:${w}"`:''} aria-label="${k}">`;
+ return `<div class="head"><div><h2>Misure dei locali</h2><p class="mute">Scrivi lunghezza e larghezza dei locali (dalla pianta): superfici, pareti, battiscopa e rivestimenti si calcolano da soli e aggiornano le righe collegate.</p></div>
+ <label class="f" style="width:150px"><span>Altezza locali (m)</span><input type="text" inputmode="decimal" data-mish="${pid}" value="${esc(String(num(m.h)||2.7).replace('.',','))}"></label></div>
+ <div class="mis lh"><span>Locale</span><span>Bagno</span><span>Lungh. m</span><span>Largh. m</span><span>Porte</span><span>Finestre</span><span style="text-align:right">Superficie</span><span></span></div>
+ ${(m.locali||[]).map((l,i)=>`<div class="mis"><label class="m"><span>Locale</span><input type="text" data-misl="${pid}" data-i="${i}" data-f="nome" value="${esc(l.nome)}" placeholder="Locale"></label><label class="cbl"><input class="cb" type="checkbox" data-misl="${pid}" data-i="${i}" data-f="bagno" ${l.bagno?'checked':''}><span class="mute">bagno</span></label><label class="m"><span>Lungh. m</span>${ni(i,'l',l.l,'0,00')}</label><label class="m"><span>Largh. m</span>${ni(i,'w',l.w,'0,00')}</label><label class="m"><span>Porte</span>${ni(i,'porte',l.porte,'1')}</label><label class="m"><span>Finestre</span>${ni(i,'fin',l.fin,'1')}</label><b class="num" id="misa-${pid}-${i}">${nf.format(r2(num(l.l)*num(l.w)))} mq</b><button class="x" data-act="misDel" data-id="${pid}" data-i="${i}" aria-label="Togli locale">×</button></div>`).join('')||'<p class="empty">Nessun locale: aggiungili con il pulsante qui sotto.</p>'}
+ <div class="add"><button class="btn" data-act="misAdd" data-id="${pid}">+ Locale</button></div>
+ <div class="misq" id="misq-${pid}">${misQHtml(p,q)}</div>`}
+function misQHtml(p,q){const R=p.righe||[];const pid=esc(p.id);
+ return Object.keys(MISK).map(k=>{const lk=R.filter(r=>r.mis===k);return `<div class="mq"><div><b>${MISK[k]}</b> <span class="num">${nf.format(q[k])} ${MISU[k]}</span></div><div class="mute">${lk.map(r=>`<span class="chip">${esc(String(r.desc).slice(0,48))}${String(r.desc).length>48?'…':''} <button class="lnk" data-act="misUnlink" data-id="${pid}" data-sid="${esc(r.id)}" aria-label="Scollega">×</button></span>`).join(' ')}
+ <select data-mislink="${pid}" data-k="${k}" aria-label="Collega una riga a ${MISK[k]}"><option value="">Collega a una riga…</option>${R.filter(r=>r.mis!==k).map(r=>`<option value="${esc(r.id)}">${esc(String(r.desc).slice(0,70))}</option>`).join('')}</select></div></div>`}).join('')}
+function misRefresh(p){misApply(p);save('preventivi',p.id);const q=misCalc(p);const e=document.getElementById('misq-'+p.id);if(e)e.innerHTML=misQHtml(p,q);
+ (p.mis.locali||[]).forEach((l,i)=>{const a=document.getElementById(`misa-${p.id}-${i}`);if(a)a.textContent=nf.format(r2(num(l.l)*num(l.w)))+' mq'});
+ (p.righe||[]).forEach(r=>{if(!r.mis)return;const inp=app.querySelector(`input[data-sid="${CSS.escape(r.id)}"][data-k="qta"]`);if(inp)inp.value=r.qta;const i=document.getElementById('imp-'+r.id);if(i)i.textContent=E(num(r.qta)*num(r.prezzo))});
+ const t=$('#tot');if(t)t.innerHTML=totHtml(p);pending=true}
+
+/* ---------- preventivo da modello ---------- */
+function daModello(mid){const M=MODELLI.find(m=>m.id===mid);if(!M)return null;const p=newPrevObj();p.oggetto=M.oggetto;p.note=[M.note,imp().condizioni].filter(Boolean).join('\n\n');
+ p.mis={h:M.h,locali:M.locali.map(([n,b])=>({nome:n,bagno:!!b,l:'',w:'',porte:1,fin:b?0:1}))};
+ p.righe=M.voci.map(([cod,desc,um,qta,mis,mat,ore,altro])=>{const costo=r2(mat+ore*costoOr()+altro);const r={id:uid(),desc:cod+' – '+desc,um,qta,costo,prezzo:r2(costo*(1+ric()/100))};if(mis)r.mis=mis;return r});
+ misApply(p);return p}
+
+/* ---------- importa computo metrico da Excel ---------- */
+let xlsxLib=null;
+function loadXlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);if(xlsxLib)return xlsxLib;
+ xlsxLib=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxLib=null;ko(new Error('xlsx'))};document.head.appendChild(s)});return xlsxLib}
+function parseCME(rows){let h=-1;
+ for(let i=0;i<Math.min(rows.length,60);i++){const t=(rows[i]||[]).map(x=>String(x??'').toUpperCase());if(t.some(x=>/DESCRIZ|INDICAZIONE|LAVORAZION|DESIGNAZ/.test(x))&&t.some(x=>/QUANTIT/.test(x))){h=i;break}}
+ if(h<0)return null;const H=rows[h].map(x=>String(x??'').toUpperCase().replace(/\s+/g,' ').trim());const find=re=>H.findIndex(x=>re.test(x));
+ const cD=find(/DESCRIZ|INDICAZIONE|LAVORAZION|DESIGNAZ/);let cC=find(/^VOCE|^N\.?$|^N\.? ?ORD|^NUM|^ART|^COD|TARIFF|^ID/);if(cC===cD)cC=-1;if(cC<0&&cD>0)cC=0;
+ const cU=find(/^U\.? ?M\.?$|UNIT[AÀ']* DI MISURA|^UM$|^U\.M/);let cQ=find(/QUANTIT[AÀ']* ?TOT/);if(cQ<0){const qs=H.map((x,i)=>/QUANTIT/.test(x)?i:-1).filter(i=>i>=0);cQ=qs.length?qs[qs.length-1]:-1}
+ const cP=find(/PREZZO UNIT|P\.? ?U\.?$|PREZZO$/);const isCode=v=>{v=String(v??'').trim();return v.length<=16&&/\d/.test(v)&&/^[A-Z]{0,4}[.\s]?\d+([.\-\/]\d+)*[a-z]?$/i.test(v)};
+ const out=[];let cur=null;
+ for(let i=h+1;i<rows.length;i++){const r=rows[i]||[];const d=String(r[cD]??'').replace(/\s+/g,' ').trim();const code=cC>=0?String(r[cC]??'').trim():'';
+  if(/^TOTALE\s/i.test(d)){cur=null;continue}
+  if(code&&isCode(code)&&d){cur={code,desc:d,um:cU>=0?String(r[cU]??'').trim():'',qta:null,prezzo:null};out.push(cur);}
+  if(!cur)continue;const q=cQ>=0?r[cQ]:null;if(typeof q==='number')cur.qta=q;
+  if(cU>=0&&r[cU]&&!cur.um)cur.um=String(r[cU]).trim();if(cP>=0&&typeof r[cP]==='number'&&r[cP]>0)cur.prezzo=r[cP]}
+ return out}
+async function importCME(p,file){try{const X=await loadXlsx();const wb=X.read(await file.arrayBuffer(),{type:'array'});let voci=null;
+  for(const n of wb.SheetNames){const v=parseCME(X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null}));if(v&&v.length){voci=v;break}}
+  if(!voci){toast('Non trovo le voci: il foglio deve avere le colonne Descrizione e Quantità');return}
+  const R=p.righe=p.righe||[];voci.forEach(v=>R.push({id:uid(),desc:(v.code?v.code+' – ':'')+v.desc,um:v.um||'',qta:v.qta===null?0:Math.round(v.qta*100)/100,costo:0,prezzo:v.prezzo?r2(v.prezzo):0}));
+  save('preventivi',p.id);render();const nq=voci.filter(v=>v.qta===null).length;
+  toast(`Importate ${voci.length} voci dal computo${nq?`, ${nq} senza quantità`:''}: assegna i prezzi con “Prezzo dal listino”`)}
+ catch(e){toast(e&&e.message==='xlsx'?'Serve la connessione internet per leggere il file Excel':'Non riesco a leggere questo file Excel')}}
+
+/* ---------- prezzo dal listino per riga ---------- */
+const lkey=v=>`${v.desc} · ${E(v.prezzo)}/${v.um}`;
+function listinoDatalist(){return `<datalist id="dl-listino">${L('listino').filter(v=>v.desc).sort((a,b)=>String(a.desc).localeCompare(String(b.desc))).map(v=>`<option value="${esc(lkey(v))}"></option>`).join('')}</datalist>`}
+
+/* ---------- analisi prezzi delle voci di listino ---------- */
+let openAn=null;
+const matList=()=>L('listino').filter(v=>String(v.cat||'').startsWith('Materiali')).sort((a,b)=>String(a.desc).localeCompare(String(b.desc)));
+function anCost(v){const a=v.an||{};const mat=(a.comp||[]).reduce((s,c)=>{const m=C.listino[c.lid];return s+(m?num(m.costo)*num(c.q):0)},0);return{mat,man:num(a.ore)*costoOr(),altro:num(a.altro),tot:r2(mat+num(a.ore)*costoOr()+num(a.altro))}}
+function anHtml(v){const a=v.an||{comp:[]},k=anCost(v),id=esc(v.id);
+ return `<div class="anbox"><div class="head"><h3>Analisi prezzi · ${esc(v.desc||'voce')} <span class="mute">per 1 ${esc(v.um)}</span></h3><button class="x" data-act="anToggle" data-id="${id}" aria-label="Chiudi">×</button></div>
+ <div class="ang"><label class="f"><span>Ore di manodopera per ${esc(v.um)}</span><input type="text" inputmode="decimal" data-an="${id}" data-f="ore" value="${a.ore?esc(String(a.ore).replace('.',',')):''}" placeholder="0,00"></label>
+ <label class="f"><span>Noli, smaltimenti, altro €/${esc(v.um)}</span><input type="text" inputmode="decimal" data-an="${id}" data-f="altro" value="${a.altro?esc(String(a.altro).replace('.',',')):''}" placeholder="0,00"></label>
+ <div class="f"><span>Costo orario (Impresa)</span><b>${E(costoOr())}/h</b></div></div>
+ <div class="anm lh"><span>Materiale</span><span>Quantità per ${esc(v.um)}</span><span style="text-align:right">Costo un.</span><span style="text-align:right">Importo</span><span></span></div>
+ ${(a.comp||[]).map((c,i)=>{const m=C.listino[c.lid];return `<div class="anm"><span>${m?esc(m.desc):'<i>materiale eliminato</i>'}</span><label class="m"><span>Quantità</span><input type="text" inputmode="decimal" data-anq="${id}" data-i="${i}" value="${esc(String(c.q??'').replace('.',','))}"> <small class="mute">${m?esc(m.um):''}</small></label><span class="num">${m?E(m.costo):'—'}</span><b class="num">${E(m?num(m.costo)*num(c.q):0)}</b><button class="x" data-act="anDel" data-id="${id}" data-i="${i}" aria-label="Togli">×</button></div>`}).join('')}
+ <div class="add"><select data-anadd="${id}" aria-label="Aggiungi materiale"><option value="">+ Aggiungi materiale dal listino…</option>${matList().map(m=>`<option value="${esc(m.id)}">${esc(m.desc)} — ${E(m.costo)}/${esc(m.um)}</option>`).join('')}</select></div>
+ <div class="antot" id="antot-${id}">${anTotHtml(v)}</div></div>`}
+function anTotHtml(v){const k=anCost(v);return `<span>Materiali ${E(k.mat)} · Manodopera ${E(k.man)} · Altro ${E(k.altro)}</span><b>Costo ${E(k.tot)}/${esc(v.um)} → vendita ${E(r2(k.tot*(1+ric()/100)))}</b><button class="btn pri" data-act="anApply" data-id="${esc(v.id)}">Usa come costo e prezzo</button>`}
+function anApply(v){const k=anCost(v);v.costo=k.tot;v.prezzo=r2(k.tot*(1+ric()/100));save('listino',v.id)}
 
 /* ---------- calcolo materiali ---------- */
 const MAT=[
@@ -972,10 +1053,11 @@ function vList(){
  ${U()?`<div class="kpis"><div><span>Margine medio sul prezzo</span><b>${ok.length?pct(avg):'—'}</b><small>media di ${ok.length} voci con costo</small></div>
  <div><span>Voci sotto il 15% di margine</span><b class="${low?'neg':''}">${low}</b><small>ordina per margine per trovarle</small></div>
  <div><span>Voci senza costo</span><b>${miss}</b><small>inserisci il costo per analizzarle</small></div></div>
- <section class="card ric"><label class="f"><span>Ricarico predefinito sul costo %</span>${inp('data-c="config"','ricarico',ric(),'number',1)}</label><p class="mute">Con il ${pct(ric())} di ricarico il margine sul prezzo di vendita è del ${pct(ric()/(100+ric())*100)}. Si usa per calcolare la vendita quando inserisci un costo su una voce senza prezzo.</p><button class="btn pri" data-act="applyRic">Applica a tutte le voci con costo</button></section>`:''}
+ <section class="card ric"><label class="f"><span>Ricarico predefinito sul costo %</span>${inp('data-c="config"','ricarico',ric(),'number',1)}</label><p class="mute">Con il ${pct(ric())} di ricarico il margine sul prezzo di vendita è del ${pct(ric()/(100+ric())*100)}. Si usa per calcolare la vendita quando inserisci un costo su una voce senza prezzo.</p><button class="btn pri" data-act="applyRic">Applica a tutte le voci con costo</button></section>
+ <section class="card ric"><label class="f"><span>Costo orario manodopera €/h</span>${inp('data-c="config"','costoOrario',costoOr(),'number',1)}</label><p class="mute">Si usa nelle analisi prezzi delle voci (tasto “Analisi” su ogni riga) e nei preventivi creati da modello.</p><button class="btn" data-act="anAll">Ricalcola le voci con analisi</button></section>`:''}
  <div class="sortr"><input class="search" type="search" data-q placeholder="Cerca una lavorazione" aria-label="Cerca nel listino"><select data-lsort aria-label="Ordina"><option value="cat" ${lsort==='cat'?'selected':''}>Ordina per categoria</option>${U()?`<option value="mg" ${lsort==='mg'?'selected':''}>Ordina per margine, dal più basso</option>`:''}</select></div>
  <section class="card"><div class="lr li lh"><span>Descrizione</span><span>Categoria</span><span>U.M.</span>${U()?'<span>Nostro costo €</span>':''}<span>Vendita €</span>${U()?'<span style="text-align:right">Margine</span>':''}<span></span></div>
- ${all.map(v=>`<div class="lr li" data-t="${esc((v.desc+' '+v.cat).toLowerCase())}">${ml('desc','Descrizione',v)}${ml('cat','Categoria',v)}<label class="m"><span>U.M.</span>${umSel(`data-c="listino" data-id="${esc(v.id)}"`,v.um)}</label>${U()?ml('costo','Nostro costo €',v):''}${ml('prezzo','Vendita €',v)}${U()?`<div class="mg" id="mgl-${esc(v.id)}">${mgHtml(v.costo,v.prezzo)}</div>`:''}${delBtn('listino',v.id)}</div>`).join('')||'<p class="empty">Listino vuoto.</p>'}</section>
+ ${all.map(v=>`<div class="lr li" data-t="${esc((v.desc+' '+v.cat).toLowerCase())}">${ml('desc','Descrizione',v)}${ml('cat','Categoria',v)}<label class="m"><span>U.M.</span>${umSel(`data-c="listino" data-id="${esc(v.id)}"`,v.um)}</label>${U()?ml('costo','Nostro costo €',v):''}${ml('prezzo','Vendita €',v)}${U()?`<div class="mg" id="mgl-${esc(v.id)}">${mgHtml(v.costo,v.prezzo)}${String(v.cat||'').startsWith('Materiali')?'':`<button class="lnk" data-act="anToggle" data-id="${esc(v.id)}">${v.an&&(v.an.comp||[]).length+num(v.an.ore)?'Analisi ✓':'Analisi'}</button>`}</div>`:''}${delBtn('listino',v.id)}</div>${U()&&openAn===v.id?anHtml(v):''}`).join('')||'<p class="empty">Listino vuoto.</p>'}</section>
  ${U()?`<p class="sample">Margine = (vendita − costo) ÷ vendita. Il costo è un dato interno: non compare mai nei preventivi e nei capitolati scaricati o copiati.</p>
  <p class="sample">Prezzi indicativi di esempio: sostituiscili con i tuoi.</p>
  ${libHtml('lav')}`:''}`;
@@ -1139,6 +1221,13 @@ const A={
   jobs.forEach(([p])=>dirty[p]=1);render();let i=0,ko=0;
   for(let j=0;j<jobs.length;j+=10){await Promise.all(jobs.slice(j,j+10).map(([p,d])=>db.doc(p).set(clone(d)).then(()=>{dirty[p]=0;i++}).catch(()=>{ko++})));setStat(`Importazione ${i} di ${jobs.length}…`)}
   setStat(ko?`Importati ${i}, non riusciti ${ko}`:'Tutto salvato',!!ko);importing=false;if(!ko)impText='';toast(ko?`Importati ${i} elementi, ${ko} non riusciti: riprova`:`Importati ${i} elementi`);render()},
+ misAdd(b){const p=P(b);p.mis=p.mis||{h:2.7,locali:[]};p.mis.locali.push({nome:'',bagno:false,l:'',w:'',porte:1,fin:1});save('preventivi',p.id);render();const r=app.querySelectorAll('.mis input[data-f="nome"]');r.length&&r[r.length-1].focus()},
+ misDel(b){if(!arm(b))return;const p=P(b);p.mis.locali.splice(num(b.dataset.i),1);misApply(p);save('preventivi',p.id);render()},
+ misUnlink(b){const p=P(b);const r=(p.righe||[]).find(x=>x.id===b.dataset.sid);if(r){delete r.mis;save('preventivi',p.id);render()}},
+ anToggle(b){openAn=openAn===b.dataset.id?null:b.dataset.id;render()},
+ anDel(b){const v=C.listino[b.dataset.id];v.an.comp.splice(num(b.dataset.i),1);save('listino',v.id);render()},
+ anApply(b){const v=C.listino[b.dataset.id];anApply(v);render();toast('Costo e prezzo aggiornati dall’analisi')},
+ anAll(b){if(!arm(b))return;let n=0;L('listino').forEach(v=>{if(v.an&&((v.an.comp||[]).length||num(v.an.ore)||num(v.an.altro))){anApply(v);n++}});render();toast(n?`Ricalcolate ${n} voci`:'Nessuna voce con analisi')},
  backup(){const o={impresa:C.config.impresa,materiali:C.config.materiali};COLS.forEach(k=>o[k]=L(k));copy(JSON.stringify(o,null,1))},
  del(b){if(!arm(b))return;const {c,id}=b.dataset;const ob=C[c][id]||{};delete C[c][id];save(c,id);
   if(c==='squadre'||c==='cantieri')for(const k in C.plan){const e=C.plan[k];if(e[c==='squadre'?'squadra':'cantiere']===id){delete C.plan[k];save('plan',k)}}
@@ -1164,6 +1253,11 @@ app.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.mf){const m=matOf();const cm=C.config.materiali=C.config.materiali||{};const o=(cm[m.id]=cm[m.id]||{})[el.dataset.mc]=cm[m.id][el.dataset.mc]||{};const v=el.value.trim();if(v==='')delete o[el.dataset.mf];else o[el.dataset.mf]=num(v);save('config','materiali');matUpd();return}
  if(el.dataset.quick){quickSet(el,false);return}
  if(el.id==='imptxt'){impText=el.value;return}
+ if(el.dataset.misl&&el.type!=='checkbox'){const p=C.preventivi[el.dataset.misl];if(!p)return;const l=p.mis.locali[num(el.dataset.i)];if(!l)return;l[el.dataset.f]=el.dataset.f==='nome'?el.value:num(el.value);misRefresh(p);return}
+ if(el.dataset.mish){const p=C.preventivi[el.dataset.mish];if(!p)return;p.mis=p.mis||{locali:[]};p.mis.h=num(el.value);misRefresh(p);return}
+ if(el.dataset.an){const v=C.listino[el.dataset.an];if(!v)return;v.an=v.an||{comp:[]};v.an[el.dataset.f]=num(el.value);save('listino',v.id);const t=document.getElementById('antot-'+v.id);if(t)t.innerHTML=anTotHtml(v);return}
+ if(el.dataset.anq){const v=C.listino[el.dataset.anq];if(!v)return;const c=v.an.comp[num(el.dataset.i)];if(c)c.q=num(el.value);save('listino',v.id);const t=document.getElementById('antot-'+v.id);if(t)t.innerHTML=anTotHtml(v);pending=true;return}
+ if(el.dataset.rlist!==undefined)return;
  if(el.dataset.av){const s=C.sal[el.dataset.sal];if(!s)return;(s.avanz=s.avanz||{})[el.dataset.av]=num(el.value);save('sal',s.id);salUpd(s,el.dataset.av);return}
  if(el.dataset.libit||el.dataset.mvf!==undefined||el.dataset.mzf!==undefined||el.dataset.pff!==undefined)return;
  if(el.dataset.k&&el.tagName!=='SELECT')setField(el)});
@@ -1174,6 +1268,13 @@ app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.mvf!==undefined){mvf=el.value;render();return}
  if(el.dataset.mzf!==undefined){mzf=el.value;render();return}
  if(el.dataset.pff!==undefined){pff=el.value;render();return}
+ if(el.dataset.modello!==undefined&&el.value){const p=daModello(el.value);if(p){C.preventivi[p.id]=p;save('preventivi',p.id);location.hash='preventivo-'+p.id;toast('Preventivo creato dal modello: inserisci le misure dei locali e le quantità')}return}
+ if(el.dataset.misl&&el.type==='checkbox'){const p=C.preventivi[el.dataset.misl];const l=p&&p.mis.locali[num(el.dataset.i)];if(l){l.bagno=el.checked;misRefresh(p)}return}
+ if(el.dataset.mislink){const p=C.preventivi[el.dataset.mislink];const r=p&&(p.righe||[]).find(x=>x.id===el.value);if(r){r.mis=el.dataset.k;misApply(p);save('preventivi',p.id);render();toast('Riga collegata: la quantità segue le misure')}return}
+ if(el.dataset.cme&&el.files&&el.files[0]){const p=C.preventivi[el.dataset.cme];if(p)importCME(p,el.files[0]);return}
+ if(el.dataset.rlist!==undefined){const p=C.preventivi[el.dataset.rlist];const r=p&&(p.righe||[]).find(x=>x.id===el.dataset.sid);const v=L('listino').find(x=>lkey(x)===el.value);
+  if(r&&v){r.costo=num(v.costo);r.prezzo=num(v.prezzo);r.lid=v.id;if(!r.um)r.um=v.um;if(!String(r.desc||'').trim())r.desc=v.desc;save('preventivi',p.id);render();toast('Prezzo assegnato dal listino')}else if(el.value)toast('Scegli una voce dall’elenco');return}
+ if(el.dataset.anadd){const v=C.listino[el.dataset.anadd];if(v&&el.value){v.an=v.an||{comp:[]};v.an.comp=v.an.comp||[];v.an.comp.push({lid:el.value,q:1});save('listino',v.id);render()}return}
  if(el.id==='impfile'&&el.files&&el.files[0]){el.files[0].text().then(t=>{impText=t;const ta=$('#imptxt');if(ta)ta.value=t;toast('File caricato: premi Importa')});return}
  if(el.dataset.k&&(el.tagName==='SELECT'||el.type==='checkbox')){setField(el);render();return}
  if(el.dataset.plan){const key=el.dataset.plan;if(el.value)C.plan[key]={data:el.dataset.d,squadra:el.dataset.s,cantiere:el.value};else delete C.plan[key];save('plan',key);render();return}

@@ -117,6 +117,45 @@ Consiglio un sottodominio, per esempio `gestionale.tuaimpresa.it`: il sito princ
 
 Ogni tanto: **Impresa → Copia backup** e incolla il testo in un file salvato altrove (Drive, chiavetta). Con lo stesso testo e **Importa dati** si ripristina tutto.
 
+## Pubblicazione automatica da GitHub (una volta sola)
+
+Dopo questa configurazione ogni aggiornamento del codice va online da solo, senza Cloud Shell.
+
+**1. Crea la chiave di pubblicazione** in Cloud Shell (https://shell.cloud.google.com). Incolla un blocco alla volta:
+
+```
+gcloud config set project gestionale-indra
+gcloud iam service-accounts create github-pubblica --display-name="Pubblicazione da GitHub"
+```
+```
+for r in roles/firebasehosting.admin roles/serviceusage.apiKeysViewer roles/run.viewer; do gcloud projects add-iam-policy-binding gestionale-indra --member=serviceAccount:github-pubblica@gestionale-indra.iam.gserviceaccount.com --role=$r --condition=None -q >/dev/null; done; echo fatto
+```
+```
+gcloud iam service-accounts keys create ~/chiave-github.json --iam-account=github-pubblica@gestionale-indra.iam.gserviceaccount.com && cloudshell edit ~/chiave-github.json
+```
+
+Si apre il file della chiave nell'editor: tocca dentro il testo, **Seleziona tutto**, **Copia**.
+
+**2. Salvala su GitHub**: apri il repository → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+- Name: `FIREBASE_SERVICE_ACCOUNT`
+- Secret: incolla il testo copiato → **Add secret**.
+
+**3. Cancella la copia della chiave** da Cloud Shell:
+```
+rm ~/chiave-github.json
+```
+
+**4. Prova**: su GitHub → **Actions** → **Pubblica app** → **Run workflow**. Dopo un minuto il segno verde indica che l'app è aggiornata.
+
+La chiave permette solo di pubblicare l'app: non dà accesso ai dati. Se la perdi o vuoi revocarla: console Google Cloud → IAM → Account di servizio → github-pubblica → Chiavi → elimina.
+
+## Come si usano le funzioni dei preventivi
+
+- **Nuovo da modello** (Preventivi, menu in alto): crea il preventivo con tutte le voci tipiche di "Ristrutturazione appartamento" o "Rifacimento bagno", con costi calcolati da materiali, ore e costo orario.
+- **Misure dei locali** (dentro il preventivo): per ogni locale lunghezza, larghezza, porte e finestre, e l'altezza. L'app calcola pavimento, soffitti, battiscopa, pareti da rasare, rivestimenti dei bagni e tinteggiatura. Le righe collegate (per esempio "Posa pavimento" a "Pavimento") prendono la quantità da sole; altre righe si collegano con "Collega a una riga…".
+- **Importa computo Excel** (dentro il preventivo): carica un computo metrico (.xls, .xlsx): entrano codice, descrizione, unità e quantità. Le righe senza prezzo sono evidenziate: assegna il prezzo con **Prezzo dal listino** sotto la descrizione.
+- **Analisi prezzi** (Listino prezzi, tasto "Analisi" su ogni lavorazione): materiali presi dal listino con la quantità per unità, ore di manodopera e altri costi. "Usa come costo e prezzo" aggiorna la voce con il ricarico impostato. Il costo orario si cambia in alto nel Listino. Quando importi nuovi prezzi dei fornitori, **Ricalcola le voci con analisi** aggiorna tutti i costi.
+
 ## Per chi sviluppa
 
 - `public/` è l'app: HTML, CSS e JS senza compilazione. `fb.js` è il collegamento a Firebase, `app.js` l'applicazione, `sw.js` il funzionamento offline.
