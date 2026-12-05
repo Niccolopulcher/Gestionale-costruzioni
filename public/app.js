@@ -122,6 +122,7 @@ function render(){
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));
  $('#brand img').alt=imp().nome||'Gestionale cantieri';
  if(!loaded){app.innerHTML='<p class="empty">Caricamento archivio…</p>';return}
+ {const i=C.config.impresa;if(U()&&i&&/Strada De ?Valle 9\b/i.test(i.indirizzo||'')){i.indirizzo=i.indirizzo.replace(/Strada De ?Valle 9\b/i,'Strada Giorgio Devalle 9');save('config','impresa')}}
  app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,prezzi:vPrezzi,materiali:vMat,impresa:vImp,utenti:vUt}[view]||vPrev)();
 }
 
@@ -133,7 +134,7 @@ function vPrev(){
  const sum=k=>of(k).reduce((s,p)=>s+tot(p).im,0);
  const dec=of('accettato').length+of('rifiutato').length;
  return `<div class="head"><h1>Preventivi</h1><div class="acts"><select data-modello aria-label="Nuovo preventivo da modello" style="width:auto"><option value="">+ Nuovo da modello…</option>${MODELLI.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select><button class="btn pri" data-act="newPrev">+ Nuovo preventivo</button></div></div>
- <div class="kpis"><div><span>In attesa di risposta</span><b>${E(sum('inviato'))}</b><small>${of('inviato').length} inviati · imponibile</small></div>
+ <div class="kpis"><div><span>Aperti (in bozza e inviati)</span><b>${E(sum('bozza')+sum('inviato'))}</b><small>${of('bozza').length} in bozza · ${of('inviato').length} inviati · imponibile</small></div>
  <div><span>Acquisiti</span><b>${E(sum('accettato'))}</b><small>${of('accettato').length} accettati${U()?' · margine '+(()=>{const a=of('accettato').map(tot);const n=a.reduce((s,t)=>s+t.lav-t.sc,0);return n?pct(a.reduce((s,t)=>s+t.mg,0)/n*100):'—'})():''}</small></div>
  <div><span>Tasso di accettazione</span><b>${dec?Math.round(of('accettato').length/dec*100)+'%':'—'}</b><small>su ${dec} preventivi decisi</small></div></div>
  <input class="search" type="search" data-q placeholder="Cerca per cliente, oggetto o numero" aria-label="Cerca preventivi">

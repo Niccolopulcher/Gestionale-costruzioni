@@ -20,6 +20,7 @@ header{background:var(--band);color:#fff;position:sticky;top:0;z-index:5}
 nav{display:flex;gap:2px;overflow-x:auto;padding:0 max(4vw,16px);max-width:1240px;margin:auto;scrollbar-width:none}
 nav a{flex:none;color:rgba(255,255,255,.8);text-decoration:none;padding:11px 12px;font-weight:600;border-bottom:3px solid transparent}
 nav a.on{color:#fff;border-color:var(--hi)}
+@media(min-width:700px){nav{flex-wrap:wrap;overflow:visible}nav a{padding:10px 11px}}
 main{max-width:1240px;margin:auto;padding:22px max(4vw,16px) 90px}
 .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
