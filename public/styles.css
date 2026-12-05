@@ -268,3 +268,5 @@ input[type=date]::-webkit-datetime-edit{padding:0}
 .subs .rata{margin-top:0;background:var(--card)}
 @media(max-width:1000px){.subf{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}.subf .w2,.subf .cbl{grid-column:1/3}.subf>.x{grid-column:3}
  .subsh{grid-template-columns:repeat(2,minmax(0,1fr))}.subsh>b{grid-column:1/-1}.subsh>.x{justify-self:end}}
+.dsc.dt{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.dsc.dt .chip{margin:0}
+.subc .scbox{margin:0}

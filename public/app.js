@@ -126,6 +126,7 @@ function render(){
  $('#logout').hidden=!ME;
  if(authState!=='ready'){app.innerHTML=authView();return}
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(view==='squadre'?'dipendenti':view)));
+ {const a=document.querySelector('nav a[href="#contabilita"]');if(a){const n=loaded&&U()?dittaAll().length:0;let bd=a.querySelector('.nbad');if(n){if(!bd){bd=document.createElement('span');bd.className='nbad';a.append(bd)}bd.textContent=n;a.title=n+' documenti di subappaltatori scaduti o in scadenza'}else if(bd){bd.remove();a.title=''}}}
  {const a=document.querySelector('nav a[href="#dipendenti"]');if(a){const n=loaded?scAlert():0;let bd=a.querySelector('.nbad');if(n){if(!bd){bd=document.createElement('span');bd.className='nbad';a.append(bd)}bd.textContent=n;a.title=n+' scadenze dei dipendenti scadute o entro 30 giorni'}else if(bd){bd.remove();a.title=''}}}
  $('#brand img').alt=imp().nome||'Gestionale cantieri';
  if(!loaded){app.innerHTML='<p class="empty">Caricamento archivio…</p>';return}
@@ -964,7 +965,11 @@ let dipF='attivi',openSc=null;
 /* ---------- scadenze dei dipendenti ---------- */
 // mesi di validità proposti (modificabili scrivendo la data di scadenza a mano)
 const SCT=[['Visita medica (idoneità)',12],['Formazione sicurezza lavoratori (aggiornamento)',60],['Preposto',24],['Primo soccorso',36],['Antincendio',60],['Lavori in quota e DPI anticaduta',60],['Montaggio ponteggi (PiMUS)',48],['Piattaforme elevabili (PLE)',60],['Macchine movimento terra',60],['Gru su autocarro',60],['Carrello elevatore',60],['Spazi confinati',60],['RLS',12],['Patente di guida',0],['Altro',0]];
-const scMesi=t=>(SCT.find(x=>x[0]===t)||[])[1]||0;
+// documenti delle ditte in subappalto: [tipo, mesi, giorni]
+const SCD=[['DURC',0,120],['Polizza RC (RCT/RCO)',12],['Visura camerale CCIAA',6],['POS (piano operativo di sicurezza)',0],['Idoneità tecnico-professionale',12],['Altro',0]];
+const scMesi=t=>(SCT.find(x=>x[0]===t)||SCD.find(x=>x[0]===t)||[])[1]||0;
+const scGiorni=t=>(SCD.find(x=>x[0]===t)||[])[2]||0;
+const scCalc=(d,t)=>scGiorni(t)?addGg(d,scGiorni(t)):scMesi(t)?addMesi(d,scMesi(t)):'';
 const addMesi=(d,m)=>{const [y,mm,dd]=String(d).split('-').map(Number);if(!y)return '';const x=new Date(y,mm-1+m,dd);if(x.getDate()!==dd)x.setDate(0);return iso(x)};
 const ggA=d=>{if(!d)return null;const [y,m,g]=String(d).split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,g)-t)/864e5)};
 const scStato=d=>{const g=ggA(d);return g===null?'':g<0?'scad':g<=30?'pros':g<=60?'vic':'ok'};
@@ -974,8 +979,8 @@ const scAlert=()=>scAll().filter(r=>{const g=ggA(r.x.scade);return g!==null&&g<=
 function scChips(o){const l=(o.scad||[]).filter(x=>x.tipo||x.scade);if(!l.length)return '<span class="mute">nessuna scadenza inserita</span>';
  const n={scad:0,pros:0};l.forEach(x=>{const st=scStato(x.scade);if(st in n)n[st]++});
  return `${n.scad?`<span class="chip scad">${n.scad} scadut${n.scad===1?'a':'e'}</span>`:''}${n.pros?`<span class="chip pros">${n.pros} entro 30 giorni</span>`:''}${!n.scad&&!n.pros?`<span class="chip okc">${l.length} in regola</span>`:''}`}
-function scPanel(o){const c=`data-c="operai" data-id="${esc(o.id)}" data-sub="scad"`;const l=(o.scad||[]);
- const tOpts=v=>[['','— tipo —'],...SCT.map(([a,m])=>[a,a+(m?` · ${m%12?m+' mesi':m/12===1?'1 anno':m/12+' anni'}`:'')]),...(v&&!SCT.some(x=>x[0]===v)?[[v,v]]:[])];
+function scPanel(o,col='operai',TL=SCT){const c=`data-c="${col}" data-id="${esc(o.id)}" data-sub="scad"`;const l=(o.scad||[]);
+ const tOpts=v=>[['','— tipo —'],...TL.map(([a,m,g])=>[a,a+(g?` · ${g} giorni`:m?` · ${m%12?m+' mesi':m/12===1?'1 anno':m/12+' anni'}`:'')]),...(v&&!TL.some(x=>x[0]===v)?[[v,v]]:[])];
  return `<div class="scbox"><div class="scr lh"><span>Tipo</span><span>Fatto il</span><span>Scade il</span><span>Stato</span><span>Note</span><span></span></div>
  ${l.map(x=>{const cc=`${c} data-sid="${esc(x.id)}"`;const st=scStato(x.scade);return `<div class="scr">
  <label class="m"><span>Tipo</span>${selx(cc,'tipo',x.tipo,tOpts(x.tipo))}</label>
@@ -983,8 +988,8 @@ function scPanel(o){const c=`data-c="operai" data-id="${esc(o.id)}" data-sub="sc
  <label class="m"><span>Scade il</span>${inp(cc,'scade',x.scade,'date')}</label>
  <div class="scst"><span class="chip ${st||'nd'}${st==='ok'||st==='vic'?' okc':''}">${scTxt(x.scade)}</span></div>
  <label class="m"><span>Note</span>${inp(cc,'note',x.note,'text',0,'es. ente, attestato n.')}</label>
- <button class="x" data-act="scDel" data-id="${esc(o.id)}" data-sid="${esc(x.id)}" aria-label="Togli scadenza">×</button></div>`}).join('')||'<p class="mute">Nessuna scadenza: aggiungi visita medica, corsi e patentini.</p>'}
- <div class="acts"><button class="btn sm" data-act="scAdd" data-id="${esc(o.id)}">+ Aggiungi scadenza</button><span class="mute">Scegli il tipo e la data in cui è stato fatto: la scadenza si calcola da sola (puoi correggerla).</span></div></div>`}
+ <button class="x" data-act="scDel" data-col="${col}" data-id="${esc(o.id)}" data-sid="${esc(x.id)}" aria-label="Togli scadenza">×</button></div>`}).join('')||`<p class="mute">${col==='operai'?'Nessuna scadenza: aggiungi visita medica, corsi e patentini.':'Nessun documento: aggiungi DURC, polizza e visura.'}</p>`}
+ <div class="acts"><button class="btn sm" data-act="scAdd" data-col="${col}" data-id="${esc(o.id)}">+ Aggiungi ${col==='operai'?'scadenza':'documento'}</button><span class="mute">Scegli il tipo e la data in cui è stato fatto: la scadenza si calcola da sola (puoi correggerla).</span></div></div>`}
 function scCard(){const r=scAll().filter(({x})=>ggA(x.scade)<=60);if(!L('operai').some(o=>(o.scad||[]).length)&&!r.length)return '';
  return `<section class="card"><div class="head"><h2>Scadenze dei prossimi 60 giorni</h2><span class="mute">${r.length?`${r.filter(({x})=>ggA(x.scade)<0).length} scadute`:''}</span></div>
  ${r.length?`<div class="scl">${r.map(({o,x})=>`<button class="scli ${scStato(x.scade)}" data-act="scOpen" data-id="${esc(o.id)}"><b>${esc(o.nome||'senza nome')}</b><span>${esc(x.tipo||'Scadenza')}</span><span>${fmtD(x.scade)}</span><span class="chip ${scStato(x.scade)}${scStato(x.scade)==='vic'?' okc':''}">${scTxt(x.scade)}</span></button>`).join('')}</div>`:'<p class="mute">Nessuna scadenza nei prossimi 60 giorni: tutto in regola.</p>'}</section>`}
@@ -1091,6 +1096,16 @@ function subRate(s,k){k=k||subSalCalc(s);const t=PAG[k.c.pagamento]||PAG.vista;c
  return t.r.map(([q,g],i)=>({i,q,g,scad:addGg(base,g),imp:r2(k.imp*q),tot:r2(k.totale*q),ok:!!inc[i]}))}
 function subCalcK(kid){const t=iso(new Date());let mat=0,daPag=0,scad=0,pag=0,con=0;subCon(kid).forEach(c=>{con+=num(c.importo);const l=subSals(c.id);if(l.length)mat+=num(l[l.length-1].cum);
  l.forEach(s=>subRate(s).forEach(r=>{if(r.ok)pag+=r.imp;else{daPag+=r.imp;if(r.scad<t)scad+=r.imp}}))});return{mat,daPag,scad,pag,con}}
+let openDt=null;
+const dittaKey=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+// documenti della ditta: un documento "sub:'ditta'" per subappaltatore, legato al nome
+function ditta(n,crea){const k=dittaKey(n);if(!k)return null;let o=L('movimenti').find(m=>m.sub==='ditta'&&m.key===k);if(!o&&crea){const id='ditta-'+k.slice(0,40);o=C.movimenti[id]={id,sub:'ditta',key:k,nome:String(n).trim(),scad:[]};save('movimenti',id)}return o}
+function dittaAlert(o){const l=(o&&o.scad||[]).filter(x=>x.scade);const scad=l.filter(x=>ggA(x.scade)<0),pros=l.filter(x=>{const g=ggA(x.scade);return g>=0&&g<=30});const durc=l.filter(x=>x.tipo==='DURC').sort((a,b)=>b.scade.localeCompare(a.scade))[0];return{scad,pros,durc,durcOk:!!durc&&ggA(durc.scade)>=0}}
+function dittaBox(c){if(!String(c.fornitore||'').trim())return '';const o=ditta(c.fornitore);const a=dittaAlert(o);const open=o&&openDt===o.id;
+ return `<div class="dsc dt"><span class="mute">Documenti ditta:</span> ${!a.durc?'<span class="chip scad">DURC non inserito</span>':a.durcOk?`<span class="chip ${ggA(a.durc.scade)<=30?'pros':'okc'}">DURC valido fino al ${fmtD(a.durc.scade)}</span>`:`<span class="chip scad">DURC scaduto il ${fmtD(a.durc.scade)}: non pagare</span>`}
+ ${a.scad.filter(x=>x.tipo!=='DURC').map(x=>`<span class="chip scad">${esc(x.tipo)} scaduto</span>`).join('')}${a.pros.filter(x=>x.tipo!=='DURC').map(x=>`<span class="chip pros">${esc(x.tipo)} ${scTxt(x.scade)}</span>`).join('')}
+ <button class="lnk" data-act="dittaDoc" data-n="${esc(c.fornitore)}">${open?'chiudi':'gestisci'}</button></div>${open?scPanel(o,'movimenti',SCD):''}`}
+function dittaAll(){return L('movimenti').filter(m=>m.sub==='ditta').flatMap(o=>(o.scad||[]).filter(x=>x.scade).map(x=>({o,x}))).filter(({o,x})=>ggA(x.scade)<=30&&L('movimenti').some(c=>c.sub==='contratto'&&dittaKey(c.fornitore)===o.key)).sort((a,b)=>a.x.scade.localeCompare(b.x.scade))}
 const subCalcTxt=z=>`Lavori ${E(z.lav)}${z.rit?` − ritenuta ${E(z.rit)}`:''}${z.prevNet?` − SAL precedenti ${E(z.prevNet)}`:''} = <b>da pagare ${E(z.imp)}</b>${z.iv?` + IVA ${E(z.iv)} = ${E(z.totale)}`:''}`;
 function subLive(s){const z=subSalCalc(s);const e=document.getElementById('subcalc-'+s.id);if(e&&z)e.innerHTML=subCalcTxt(z);const k=C.cantieri[s.cantiere];const cs=$('#csum');if(cs&&k)cs.innerHTML=contoSum(k)}
 function subSection(k){const cs=subCon(k.id);const T=subCalcK(k.id);const forn=[...new Set([...L('prezzi').map(p=>p.fornitore),...L('movimenti').map(m=>m.fornitore)].filter(Boolean))].sort();
@@ -1106,6 +1121,7 @@ function subSection(k){const cs=subCon(k.id);const T=subCalcK(k.id);const forn=[
  <label class="f w2"><span>Pagamento</span>${selx(cc,'pagamento',c.pagamento||'vista',Object.entries(PAG).map(([a,b])=>[a,b.l]))}</label>
  <label class="cbl"><input class="cb" type="checkbox" ${cc} data-k="rc" ${c.rc!==false?'checked':''}> Inversione contabile (senza IVA)</label>
  ${delBtn('movimenti',c.id)}</div>
+ ${dittaBox(c)}
  <div class="subp"><span>Eseguito ${pct(perc*100)}${last?` · ${E(last.cum)} a tutto il ${fmtD(last.data)}`:''}</span><div class="pb2"><em style="width:${Math.min(100,perc*100).toFixed(1)}%"></em></div></div>
  ${l.map(s=>{const sc=`data-c="movimenti" data-id="${esc(s.id)}"`;const z=subSalCalc(s);const rr=subRate(s,z);const t=iso(new Date());
  return `<div class="subs"><div class="subsh"><b>SAL n. ${esc(s.numero)}${s.finale?' · conto finale':''}</b>
@@ -1131,6 +1147,7 @@ function vCont(){
  <div><span>Da incassare</span><b>${E(S(x=>x.daInc))}</b><small>${S(x=>x.salScad)?`<span class="neg">di cui scaduti ${E(S(x=>x.salScad))}</span>`:'SAL non pagati e anticipi'}</small></div>
  <div><span>Da pagare ai fornitori</span><b>${E(S(x=>x.debiti))}</b><small>costi registrati non pagati</small></div>
  <div><span>Margine ad oggi</span><b class="${cls(S(x=>x.mg))}">${E(S(x=>x.mg))}</b><small>lavori eseguiti − costi sostenuti</small></div></div>
+ ${(()=>{const d=dittaAll();return d.length?`<section class="card"><div class="head"><h2>Documenti dei subappaltatori</h2><span class="mute">scaduti o in scadenza entro 30 giorni</span></div><div class="scl">${d.map(({o,x})=>`<div class="scli ${scStato(x.scade)}"><b>${esc(o.nome)}</b><span>${esc(x.tipo)}</span><span>${fmtD(x.scade)}</span><span class="chip ${scStato(x.scade)}">${scTxt(x.scade)}</span></div>`).join('')}</div></section>`:''})()}
  <section class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Cantiere</th><th class="n">Contratto</th><th>Avanzamento</th><th class="n">Incassato</th><th class="n">Da incassare</th><th class="n">Costi</th><th class="n">Margine ad oggi</th></tr></thead><tbody>
  ${rows.map(([k,x])=>`<tr><td><a href="#conto-${esc(k.id)}">${esc(k.nome)}</a><br><span class="chip ${esc(k.stato)}">${esc(SCANT[k.stato]||k.stato)}</span></td><td class="n">${E(x.contratto)}</td><td style="min-width:130px">${pct(x.avz*100)}<div class="pb2"><em style="width:${Math.min(100,x.avz*100).toFixed(1)}%"></em></div></td><td class="n">${E(x.incassato)}</td><td class="n">${E(x.daInc)}</td><td class="n">${E(x.costi)}</td><td class="n ${cls(x.mg)}"><b>${E(x.mg)}</b></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Nessun cantiere. Creane uno nella sezione Cantieri.</td></tr>'}</tbody></table></div></section>
  <p class="sample">Importi IVA esclusa. I lavori eseguiti vengono dall’ultimo SAL di ogni preventivo accettato collegato al cantiere.</p>`}
@@ -1374,8 +1391,9 @@ const A={
  dlSal(b){const s=C.sal[b.dataset.id];if(s&&salCalc(s))download('SAL-'+fname(s.numero+'-'+(C.preventivi[s.prev].cliente||''))+'.html',salDoc(s))},
  copySal(b){const s=C.sal[b.dataset.id];if(s&&salCalc(s))copy(salText(s))},
  scOpen(b){const id=b.dataset.id;const was=openSc===id;openSc=was?null:id;if(!was&&C.operai[id]&&C.operai[id].attivo===false)dipF='tutti';if(view!=='dipendenti'){location.hash='dipendenti'}render();if(!was){const r=app.querySelector('.scbox');r&&r.scrollIntoView({block:'center'})}},
- scAdd(b){const o=C.operai[b.dataset.id];if(!o)return;(o.scad=o.scad||[]).push({id:uid(),tipo:'',fatto:'',scade:'',note:''});save('operai',o.id);openSc=o.id;render()},
- scDel(b){const o=C.operai[b.dataset.id];if(!o)return;o.scad=(o.scad||[]).filter(x=>x.id!==b.dataset.sid);save('operai',o.id);render()},
+ scAdd(b){const col=b.dataset.col||'operai';const o=C[col][b.dataset.id];if(!o)return;(o.scad=o.scad||[]).push({id:uid(),tipo:col==='operai'?'':(o.scad||[]).some(x=>x.tipo==='DURC')?'':'DURC',fatto:'',scade:'',note:''});save(col,o.id);if(col==='operai')openSc=o.id;render()},
+ scDel(b){const col=b.dataset.col||'operai';const o=C[col][b.dataset.id];if(!o)return;o.scad=(o.scad||[]).filter(x=>x.id!==b.dataset.sid);save(col,o.id);render()},
+ dittaDoc(b){const o=ditta(b.dataset.n,true);if(!o)return;openDt=openDt===o.id?null:o.id;render()},
  subNew(b){const id=uid();C.movimenti[id]={id,sub:'contratto',cantiere:b.dataset.id,creato:new Date().toISOString(),fornitore:'',desc:'',importo:0,doc:'',ritenuta:5,pagamento:'vista',rc:true,iva:22,tipo:'subappalti'};save('movimenti',id);render();const r=app.querySelector(`input[data-id="${CSS.escape(id)}"][data-k="fornitore"]`);r&&r.focus()},
  subSal(b){const c=C.movimenti[b.dataset.id];if(!c)return;const l=subSals(c.id),last=l[l.length-1];const id=uid();C.movimenti[id]={id,sub:'sal',contratto:c.id,cantiere:c.cantiere,numero:last?num(last.numero)+1:1,data:iso(new Date()),cum:last?num(last.cum):0,dataFatt:'',nFatt:'',finale:false,inc:[],tipo:'subappalti'};save('movimenti',id);render();const r=app.querySelector(`input[data-subpct="${CSS.escape(id)}"]`);r&&r.focus()},
  oreOpen(b){const k=C.cantieri[b.dataset.id];if(!k)return;oreOpen(k);render()},
@@ -1432,7 +1450,7 @@ function setField(el){
  const {c,id,k,sub,sid}=el.dataset;let o=c==='config'?(C.config.impresa=C.config.impresa||{}):C[c]&&C[c][id];if(!o)return;
  if(sub){o=(o[sub]||[]).find(x=>x.id===sid);if(!o)return}
  o[k]=el.type==='checkbox'?el.checked:el.dataset.n?num(el.value):el.value;
- if(sub==='scad'&&(k==='fatto'||k==='tipo')&&o.fatto&&scMesi(o.tipo)){o.scade=addMesi(o.fatto,scMesi(o.tipo));const si=app.querySelector(`input[data-sid="${CSS.escape(sid)}"][data-k="scade"]`);if(si)si.value=o.scade}
+ if(sub==='scad'&&(k==='fatto'||k==='tipo')&&o.fatto&&scCalc(o.fatto,o.tipo)){o.scade=scCalc(o.fatto,o.tipo);const si=app.querySelector(`input[data-sid="${CSS.escape(sid)}"][data-k="scade"]`);if(si)si.value=o.scade}
  if(sub==='scad'&&(k==='fatto'||k==='scade'||k==='tipo')){const ch=el.closest('.scr')&&el.closest('.scr').querySelector('.chip');if(ch){const st=scStato(o.scade);ch.className='chip '+(st||'nd')+(st==='ok'||st==='vic'?' okc':'');ch.textContent=scTxt(o.scade)}pending=true}
  save(c,id);
  if(c==='sal'&&k==='stato'){const n=(PAG[o.pagamento]||PAG.vista).r.length;if(o.stato==='pagato')o.inc=Array(n).fill(true);else if(Array.isArray(o.inc)&&o.inc.every(Boolean))o.inc=Array(n).fill(false);if(o.stato!=='emesso'&&!o.dataFatt)o.dataFatt=iso(new Date());save(c,id)}
