@@ -249,7 +249,7 @@ async function importCME(p,file){try{const X=await loadXlsx();const wb=X.read(aw
 
 /* ---------- prezzo dal listino per riga ---------- */
 // Categorie a uso interno (abbigliamento, DPI…): servono al personale, non si rivendono, quindi niente prezzo di vendita.
-const catInt=()=>{const c=imp().catInterne;return Array.isArray(c)?c:['Materiali · Abbigliamento e DPI']};
+const catInt=()=>{const c=imp().catInterne;return Array.isArray(c)?c:['Materiali · Abbigliamento e DPI','Materiali · Attrezzi e consumabili']};
 const interno=v=>catInt().includes(String(v&&v.cat||''));
 const lkey=v=>`${v.desc} · ${E(v.prezzo)}/${v.um}`;
 function listinoDatalist(){return `<datalist id="dl-listino">${L('listino').filter(v=>v.desc&&!interno(v)).sort((a,b)=>String(a.desc).localeCompare(String(b.desc))).map(v=>`<option value="${esc(lkey(v))}"></option>`).join('')}</datalist>`}
