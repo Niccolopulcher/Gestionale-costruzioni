@@ -248,8 +248,9 @@ async function importCME(p,file){try{const X=await loadXlsx();const wb=X.read(aw
  catch(e){toast(e&&e.message==='xlsx'?'Serve la connessione internet per leggere il file Excel':'Non riesco a leggere questo file Excel')}}
 
 /* ---------- prezzo dal listino per riga ---------- */
-// Materiali e abbigliamento: li usiamo noi in cantiere, non si rivendono (niente prezzo di vendita).
-const interno=v=>String(v&&v.cat||'').startsWith('Materiali');
+// Categorie a uso interno (abbigliamento, DPI…): servono al personale, non si rivendono, quindi niente prezzo di vendita.
+const catInt=()=>{const c=imp().catInterne;return Array.isArray(c)?c:['Materiali · Abbigliamento e DPI']};
+const interno=v=>catInt().includes(String(v&&v.cat||''));
 const lkey=v=>`${v.desc} · ${E(v.prezzo)}/${v.um}`;
 function listinoDatalist(){return `<datalist id="dl-listino">${L('listino').filter(v=>v.desc&&!interno(v)).sort((a,b)=>String(a.desc).localeCompare(String(b.desc))).map(v=>`<option value="${esc(lkey(v))}"></option>`).join('')}</datalist>`}
 
@@ -1087,11 +1088,12 @@ function vList(){
  const low=ok.filter(v=>mp(v)<.15).length,miss=all.filter(v=>interno(v)?!(num(v.costo)>0):mp(v)===null).length;
  const ml=(k,l,v)=>`<label class="m"><span>${l}</span>${inp(`data-c="listino" data-id="${esc(v.id)}"`,k,v[k],k==='desc'||k==='cat'||k==='um'?'text':'number',k==='costo'||k==='prezzo'?1:0,k==='desc'?'Descrizione':'')}</label>`;
  return `<div class="head"><h1>Listino prezzi</h1><button class="btn pri" data-act="newVoce">+ Nuova voce</button></div>
- ${U()?`<div class="kpis"><div><span>Margine medio sul prezzo</span><b>${ok.length?pct(avg):'—'}</b><small>media di ${ok.length} lavorazioni con costo · i materiali sono a uso interno</small></div>
+ ${U()?`<div class="kpis"><div><span>Margine medio sul prezzo</span><b>${ok.length?pct(avg):'—'}</b><small>media di ${ok.length} voci con costo · escluse quelle a uso interno</small></div>
  <div><span>Voci sotto il 15% di margine</span><b class="${low?'neg':''}">${low}</b><small>ordina per margine per trovarle</small></div>
  <div><span>Voci senza costo</span><b>${miss}</b><small>inserisci il costo per analizzarle</small></div></div>
  <section class="card ric"><label class="f"><span>Ricarico predefinito sul costo %</span>${inp('data-c="config"','ricarico',ric(),'number',1)}</label><p class="mute">Con il ${pct(ric())} di ricarico il margine sul prezzo di vendita è del ${pct(ric()/(100+ric())*100)}. Si usa per calcolare la vendita quando inserisci un costo su una voce senza prezzo.</p><button class="btn pri" data-act="applyRic">Applica a tutte le voci con costo</button></section>
  <section class="card ric"><label class="f"><span>Costo orario manodopera €/h</span>${inp('data-c="config"','costoOrario',costoOr(),'number',1)}</label><p class="mute">Si usa nelle analisi prezzi delle voci (tasto “Analisi” su ogni riga) e nei preventivi creati da modello.</p><button class="btn" data-act="anAll">Ricalcola le voci con analisi</button></section>`:''}
+ ${U()?(()=>{const cats=[...new Set(L('listino').map(v=>String(v.cat||'')).filter(Boolean))].sort();return cats.length?`<section class="card"><h2 style="margin-top:0">Categorie a uso interno</h2><p class="mute">Spunta le categorie che usate voi (abbigliamento, DPI, attrezzi…): non hanno prezzo di vendita e non si aggiungono ai preventivi. Le altre si possono rivendere.</p><div>${cats.map(c=>`<label class="chk"><input type="checkbox" data-catint="${esc(c)}" ${catInt().includes(c)?'checked':''}> ${esc(c)} <span class="mute">(${L('listino').filter(v=>v.cat===c).length})</span></label>`).join('')}</div></section>`:''})():''}
  <div class="sortr"><input class="search" type="search" data-q placeholder="Cerca una lavorazione" aria-label="Cerca nel listino"><select data-lsort aria-label="Ordina"><option value="cat" ${lsort==='cat'?'selected':''}>Ordina per categoria</option>${U()?`<option value="mg" ${lsort==='mg'?'selected':''}>Ordina per margine, dal più basso</option>`:''}</select></div>
  <section class="card"><div class="lr li lh"><span>Descrizione</span><span>Categoria</span><span>U.M.</span>${U()?'<span>Nostro costo €</span>':''}<span>Vendita €</span>${U()?'<span style="text-align:right">Margine</span>':''}<span></span></div>
  ${all.map(v=>`<div class="lr li" data-t="${esc((v.desc+' '+v.cat).toLowerCase())}">${ml('desc','Descrizione',v)}${ml('cat','Categoria',v)}<label class="m"><span>U.M.</span>${umSel(`data-c="listino" data-id="${esc(v.id)}"`,v.um)}</label>${U()?ml('costo','Nostro costo €',v):''}${interno(v)?'<span class="m mute int-u">uso interno</span>':ml('prezzo','Vendita €',v)}${U()?`<div class="mg" id="mgl-${esc(v.id)}">${interno(v)?'':mgHtml(v.costo,v.prezzo)}${String(v.cat||'').startsWith('Materiali')?'':`<button class="lnk" data-act="anToggle" data-id="${esc(v.id)}">${v.an&&(v.an.comp||[]).length+num(v.an.ore)?'Analisi ✓':'Analisi'}</button>`}</div>`:''}${delBtn('listino',v.id)}</div>${U()&&openAn===v.id?anHtml(v):''}`).join('')||'<p class="empty">Listino vuoto.</p>'}</section>
@@ -1325,6 +1327,7 @@ app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.k&&(el.tagName==='SELECT'||el.type==='checkbox')){setField(el);render();return}
  if(el.dataset.plan){const key=el.dataset.plan;if(el.value)C.plan[key]={data:el.dataset.d,squadra:el.dataset.s,cantiere:el.value};else delete C.plan[key];save('plan',key);render();return}
  if(el.dataset.addv&&el.value){const p=C.preventivi[el.dataset.addv],v=C.listino[el.value];if(p&&v){{const r={id:uid(),lid:v.id,desc:v.desc,um:v.um,qta:1,costo:num(v.costo),prezzo:num(v.prezzo)};if(U()){const a=raFromListino(v);if(a)r.an=a}(p.righe=p.righe||[]).push(r)}save('preventivi',p.id);render();toast('Voce aggiunta: imposta la quantità')}return}
+ if(el.dataset.catint!==undefined){const i=C.config.impresa=C.config.impresa||{};const set=new Set(catInt());el.checked?set.add(el.dataset.catint):set.delete(el.dataset.catint);i.catInterne=[...set];save('config','impresa');render();return}
  if(el.dataset.mem){const s=C.squadre[el.dataset.mem];if(!s)return;const m=new Set(s.membri||[]);el.checked?m.add(el.value):m.delete(el.value);s.membri=[...m];save('squadre',s.id)}});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){if(b.tagName==='A')e.preventDefault();A[b.dataset.act](b,e)}});
 
