@@ -1013,7 +1013,7 @@ function contoCalc(k){const today=iso(new Date());const ps=L('preventivi').filte
   const cap=capOf(p.id);const a=cap?t.im*num(cap.anticipo)/100:0;if(p.antInc)antInc+=a;else antDa+=a});
  const mov=L('movimenti').filter(m=>m.cantiere===k.id);const cst=mov.filter(m=>m.tipo!=='incasso');const byT={};
  cst.forEach(m=>byT[m.tipo]=(byT[m.tipo]||0)+num(m.importo));
- const pl=L('plan').filter(e=>e.cantiere===k.id&&e.data<=today&&C.squadre[e.squadra]);const manoProg=k.noProg?0:pl.reduce((s,e)=>s+crewCost(e.squadra).eur,0);if(manoProg)byT.programma=manoProg;
+ const oreGg=new Set(mov.filter(m=>m.tipo==='manodopera'&&m.dip).map(m=>m.data));const pl=L('plan').filter(e=>e.cantiere===k.id&&e.data<=today&&C.squadre[e.squadra]&&!oreGg.has(e.data));const manoProg=k.noProg?0:pl.reduce((s,e)=>s+crewCost(e.squadra).eur,0);if(manoProg)byT.programma=manoProg;
  const costi=Object.values(byT).reduce((a,b)=>a+b,0);const altriInc=mov.filter(m=>m.tipo==='incasso').reduce((s,m)=>s+num(m.importo),0);
  return{nsal:L('sal').filter(s=>ps.some(p=>p.id===s.prev)).length,ps,contratto,costoPrev,maturato,avz:contratto?maturato/contratto:0,salDa,salFatt,salPag,antDa,antInc,incassato:salPag+antInc+altriInc,daInc:salDa+antDa,costi,byT,debiti:cst.filter(m=>!m.pagato).reduce((s,m)=>s+num(m.importo),0),manoProg,giorn:pl.length,mg:maturato-costi,mgPrev:contratto-costoPrev,mov}}
 function contoSum(k){const x=contoCalc(k);const cp=x.costoPrev?x.costi/x.costoPrev:0;const mx=Math.max(1,...Object.values(x.byT));
@@ -1025,6 +1025,20 @@ function contoSum(k){const x=contoCalc(k);const cp=x.costoPrev?x.costi/x.costoPr
  <section class="card"><div class="head"><h2>Costi sostenuti</h2><b class="num">${E(x.costi)}</b></div>
  <div class="sum">${Object.entries(x.byT).sort((a,b)=>b[1]-a[1]).map(([t,v])=>`<div class="bar" style="--c:${TCOL[t]||'#868e96'}"><span><span class="dot"></span>${t==='programma'?`Manodopera da programma squadre (${x.giorn} ${x.giorn===1?'giornata':'giornate'}, stima)`:esc(TIPI[t]||t)}</span><b class="num">${E(v)}</b><i><em style="width:${(v/mx*100).toFixed(1)}%"></em></i></div>`).join('')||'<p class="empty">Nessun costo registrato.</p>'}</div>
  <div class="stats"><div><span>Costi previsti nei preventivi</span><b>${E(x.costoPrev)}</b></div><div><span>Speso sul previsto</span><b>${x.costoPrev?pct(cp*100):'—'}</b></div><div><span>Da pagare ai fornitori</span><b class="${x.debiti?'neg':''}">${E(x.debiti)}</b></div><div><span>Cassa del cantiere (incassi − costi pagati)</span><b>${E(x.incassato-(x.costi-x.debiti))}</b></div></div></section>`}
+/* ---------- ore dei dipendenti sul cantiere ---------- */
+let oreK=null,oreD='',oreSel={};
+const dipName=o=>o?(o.nome||'senza nome'):'';
+function dipOpts(cur){const a=L('operai').filter(o=>o.attivo!==false||o.id===cur).sort(byName);return [['','— scegli —'],...a.map(o=>[o.id,dipName(o)+(num(o.costo)>0?'':' (costo mancante)')])]}
+function oreOpen(k){oreK=k.id;oreD=iso(new Date());oreSel={};oreFromPlan(k)}
+function oreFromPlan(k){L('plan').filter(e=>e.cantiere===k.id&&e.data===oreD).forEach(e=>{const s=C.squadre[e.squadra];(s&&s.membri||[]).forEach(id=>{const o=C.operai[id];if(o&&o.attivo!==false&&!(id in oreSel))oreSel[id]=8})})}
+function oreTot(){return Object.entries(oreSel).reduce((a,[id,h])=>{const o=C.operai[id];a.h+=num(h);a.e+=num(h)*num(o&&o.costo);return a},{h:0,e:0})}
+function oreTotTxt(){const t=oreTot(),n=Object.keys(oreSel).length;return n?`${n} ${n===1?'dipendente':'dipendenti'} · ${nf.format(t.h)} ore · <b>${E(t.e)}</b>`:'Nessun dipendente scelto'}
+function oreHtml(k){const a=L('operai').filter(o=>o.attivo!==false).sort(byName),sq=L('squadre').sort(byName);const reg=new Set(L('movimenti').filter(m=>m.cantiere===k.id&&m.tipo==='manodopera'&&m.data===oreD&&m.dip).map(m=>m.dip));
+ return `<div class="orebox"><div class="oreh"><label class="f"><span>Giorno</span><input type="date" data-od value="${esc(oreD)}"></label>
+ ${sq.length?`<div class="oresq"><span class="mute">Aggiungi tutta una squadra:</span> ${sq.map(s=>`<button class="btn sm" data-act="oreSq" data-id="${esc(s.id)}">${esc(s.nome)}</button>`).join(' ')}</div>`:''}</div>
+ <div class="orel">${a.map(o=>{const on=o.id in oreSel;return `<div class="orer${on?' on':''}"><label class="cbl"><input class="cb" type="checkbox" data-oc="${esc(o.id)}" ${on?'checked':''}> <span><b>${esc(dipName(o))}</b><small class="mute"> ${esc(o.qualifica||'')}${num(o.costo)>0?' · '+E(o.costo)+'/h':' · <span class="neg">costo orario mancante</span>'}${reg.has(o.id)?' · già registrato in questo giorno':''}</small></span></label>
+ <label class="m oreh2"><span>Ore</span><input type="text" inputmode="decimal" data-oo="${esc(o.id)}" value="${on?esc(String(oreSel[o.id]).replace('.',',')):''}" placeholder="8" ${on?'':'disabled'}></label></div>`}).join('')||'<p class="empty">Nessun dipendente attivo: aggiungili in Dipendenti e squadre.</p>'}</div>
+ <div class="oref"><span id="oretot">${oreTotTxt()}</span><div class="acts"><button class="btn" data-act="oreClose">Annulla</button><button class="btn pri" data-act="oreSave" data-id="${esc(k.id)}">Registra le ore</button></div></div></div>`}
 function vCont(){
  if(sel&&kind==='sal')return C.sal[sel]?edSal(C.sal[sel]):'<p class="empty">SAL non trovato. <a href="#contabilita">Torna alla contabilità</a></p>';
  if(sel)return C.cantieri[sel]?vConto(C.cantieri[sel]):'<p class="empty">Cantiere non trovato. <a href="#contabilita">Torna alla contabilità</a></p>';
@@ -1051,12 +1065,12 @@ function vConto(k){const x=contoCalc(k);const kc=`data-c="cantieri" data-id="${e
  <button class="btn pri" data-act="newSal" data-id="${esc(p.id)}">+ Nuovo SAL</button>
  <div style="grid-column:1/-1">${a?`<label class="cbl"><input class="cb" type="checkbox" data-c="preventivi" data-id="${esc(p.id)}" data-k="antInc" ${p.antInc?'checked':''}> Anticipo del ${nf.format(num(cap.anticipo))}% da capitolato: ${E(a)} · ${p.antInc?'incassato':'da incassare'}</label>`:''}
  ${sl.map(s=>{const c=salCalc(s);return `<a class="salr" href="#sal-${esc(s.id)}"><div><b>SAL n. ${esc(s.numero)}${s.finale?' · conto finale':''}</b><span> · ${fmtD(s.data)} · a tutto oggi ${E(c.cum)}</span></div><div class="r" style="text-align:right"><b class="num">${E(c.imp)}</b><br><span class="chip ${esc(s.stato)}">${esc(SSAL[s.stato]||s.stato)}</span></div></a>`}).join('')||'<p class="mute" style="margin-top:6px">Nessun SAL emesso per questo preventivo.</p>'}</div></div>`}).join('')||'<p class="empty">Nessun preventivo accettato per questo cantiere. Nel preventivo scegli questo cantiere in “Cantiere collegato” e metti lo stato su Accettato.</p>'}</section>
- ${U()?`<section class="card"><div class="head"><h2>Costi e incassi</h2><div class="acts"><button class="btn" data-act="newMov" data-id="${esc(k.id)}" data-t="incasso">+ Incasso</button><button class="btn pri" data-act="newMov" data-id="${esc(k.id)}" data-t="materiali">+ Costo</button></div></div>
- <div class="sortr"><select data-mvf aria-label="Filtra movimenti">${[['tutti','Tutti i movimenti'],['costi','Solo costi'],['dapagare','Costi da pagare'],...Object.entries(TIPI)].map(([a,b])=>`<option value="${a}" ${mvf===a?'selected':''}>${b}</option>`).join('')}</select>
+ ${U()?`<section class="card"><div class="head"><h2>Costi e incassi</h2><div class="acts"><button class="btn" data-act="newMov" data-id="${esc(k.id)}" data-t="incasso">+ Incasso</button><button class="btn" data-act="oreOpen" data-id="${esc(k.id)}">+ Ore dipendenti</button><button class="btn pri" data-act="newMov" data-id="${esc(k.id)}" data-t="materiali">+ Costo</button></div></div>
+ ${oreK===k.id?oreHtml(k):''}<div class="sortr"><select data-mvf aria-label="Filtra movimenti">${[['tutti','Tutti i movimenti'],['costi','Solo costi'],['dapagare','Costi da pagare'],...Object.entries(TIPI)].map(([a,b])=>`<option value="${a}" ${mvf===a?'selected':''}>${b}</option>`).join('')}</select>
  <label class="cbl"><input class="cb" type="checkbox" ${kc} data-k="noProg" ${k.noProg?'checked':''}> Non contare la manodopera dal programma squadre</label></div>
- <div class="lr mv lh"><span>Data</span><span>Tipo</span><span>Descrizione</span><span>Fornitore / cliente</span><span>N. documento</span><span style="text-align:right">Importo €</span><span>Pagato</span><span></span></div>
- ${mv.map(m=>{const c=`data-c="movimenti" data-id="${esc(m.id)}"`;const ml=(l,h)=>`<label class="m"><span>${l}</span>${h}</label>`;return `<div class="lr mv">${ml('Data',inp(c,'data',m.data,'date'))}${ml('Tipo',selx(c,'tipo',m.tipo,Object.entries(TIPI)))}${ml('Descrizione',inp(c,'desc',m.desc,'text',0,'Descrizione'))}${ml('Fornitore / cliente',inp(c,'fornitore',m.fornitore))}${ml('N. documento',inp(c,'doc',m.doc,'text',0,'Fattura n.'))}${ml('Importo €',inp(c,'importo',m.importo,'number',1))}<label class="cbl"><input class="cb" type="checkbox" ${c} data-k="pagato" ${m.pagato?'checked':''} aria-label="Pagato"><span class="mute">${m.tipo==='incasso'?'incassato':'pagato'}</span></label>${delBtn('movimenti',m.id)}</div>`}).join('')||'<p class="empty">Nessun movimento. Registra fatture di fornitori, noli, subappalti e incassi.</p>'}
- <p class="sample">Importi IVA esclusa. La manodopera dal programma è una stima: giornate passate × componenti della squadra × 8 ore × costo orario.</p></section>`:''}`}
+ <div class="lr mv lh"><span>Data</span><span>Tipo</span><span>Descrizione</span><span>Fornitore / dipendente</span><span>N. doc. / ore</span><span style="text-align:right">Importo €</span><span>Pagato</span><span></span></div>
+ ${mv.map(m=>{const c=`data-c="movimenti" data-id="${esc(m.id)}"`;const ml=(l,h)=>`<label class="m"><span>${l}</span>${h}</label>`;return `<div class="lr mv">${ml('Data',inp(c,'data',m.data,'date'))}${ml('Tipo',selx(c,'tipo',m.tipo,Object.entries(TIPI)))}${ml('Descrizione',inp(c,'desc',m.desc,'text',0,'Descrizione'))}${m.tipo==='manodopera'?ml('Dipendente',selx(c,'dip',m.dip,dipOpts(m.dip)))+ml('Ore',inp(c,'ore',m.ore,'number',1)):ml('Fornitore / cliente',inp(c,'fornitore',m.fornitore))+ml('N. documento',inp(c,'doc',m.doc,'text',0,'Fattura n.'))}${ml('Importo €',inp(c,'importo',m.importo,'number',1))}<label class="cbl"><input class="cb" type="checkbox" ${c} data-k="pagato" ${m.pagato?'checked':''} aria-label="Pagato"><span class="mute">${m.tipo==='incasso'?'incassato':'pagato'}</span></label>${delBtn('movimenti',m.id)}</div>`}).join('')||'<p class="empty">Nessun movimento. Registra fatture di fornitori, noli, subappalti e incassi.</p>'}
+ <p class="sample">Importi IVA esclusa. La manodopera dal programma è una stima (giornate passate × componenti della squadra × 8 ore × costo orario) e non conta i giorni in cui avete registrato le ore dei dipendenti.</p></section>`:''}`}
 function edSal(s){const c=salCalc(s);const sc=`data-c="sal" data-id="${esc(s.id)}"`;const k=C.cantieri[s.cantiere];
  if(!c)return `<a class="back" href="#contabilita">← Contabilità</a><p class="empty">Il preventivo di questo SAL è stato eliminato.</p>${delBtn('sal',s.id,'Elimina SAL')}`;
  const p=c.p,pa=c.prev?c.prev.avanz||{}:{},av=s.avanz||{};
@@ -1271,6 +1285,12 @@ const A={
   s.avanz=s.avanz||{};(p.righe||[]).forEach(r=>s.avanz[r.id]=r2(num(r.qta)*v/100));save('sal',s.id);render();toast('Tutte le voci al '+pct(v))},
  dlSal(b){const s=C.sal[b.dataset.id];if(s&&salCalc(s))download('SAL-'+fname(s.numero+'-'+(C.preventivi[s.prev].cliente||''))+'.html',salDoc(s))},
  copySal(b){const s=C.sal[b.dataset.id];if(s&&salCalc(s))copy(salText(s))},
+ oreOpen(b){const k=C.cantieri[b.dataset.id];if(!k)return;oreOpen(k);render()},
+ oreClose(){oreK=null;render()},
+ oreSq(b){const s=C.squadre[b.dataset.id];(s&&s.membri||[]).forEach(id=>{const o=C.operai[id];if(o&&o.attivo!==false&&!(id in oreSel))oreSel[id]=8});render()},
+ oreSave(b){const k=C.cantieri[b.dataset.id];const ids=Object.keys(oreSel).filter(id=>num(oreSel[id])>0&&C.operai[id]);if(!k||!ids.length){toast('Scegli almeno un dipendente con le ore');return}if(!oreD){toast('Scegli il giorno');return}
+  let h=0,eu=0;ids.forEach(id=>{const o=C.operai[id],ore=num(oreSel[id]),imp=r2(ore*num(o.costo));h+=ore;eu+=imp;const mid=uid();C.movimenti[mid]={id:mid,cantiere:k.id,data:oreD,tipo:'manodopera',dip:id,ore,desc:'',fornitore:'',doc:'',importo:imp,pagato:true};save('movimenti',mid)});
+  oreK=null;render();toast(`Registrate ${nf.format(h)} ore di ${ids.length} ${ids.length===1?'dipendente':'dipendenti'}: ${E(eu)}`)},
  newMov(b){const id=uid();const t=b.dataset.t;C.movimenti[id]={id,cantiere:b.dataset.id,data:iso(new Date()),tipo:t,desc:'',fornitore:'',doc:'',importo:0,pagato:t==='incasso'};save('movimenti',id);if(mvf!=='tutti'){mvf='tutti'}render();const r=app.querySelector(`.lr.mv input[data-id="${CSS.escape(id)}"][data-k="desc"]`);r&&r.focus()},
  newMz(){const id=uid();C.magazzino[id]={id,cat:'Varie',desc:'',um:'cad',qta:0,min:0,dove:'',val:0};save('magazzino',id);mzf='tutti';render();const r=app.querySelector(`.lr.mz input[data-id="${CSS.escape(id)}"][data-k="desc"]`);r&&r.focus()},
  mzq(b){const v=C.magazzino[b.dataset.id];if(!v)return;v.qta=Math.max(0,r2(num(v.qta)+num(b.dataset.d)));save('magazzino',v.id);render()},
@@ -1318,6 +1338,7 @@ function setField(el){
  if(sub){o=(o[sub]||[]).find(x=>x.id===sid);if(!o)return}
  o[k]=el.type==='checkbox'?el.checked:el.dataset.n?num(el.value):el.value;save(c,id);
  if(c==='sal'&&kind==='sal'){const t=$('#tot');if(t)t.innerHTML=salAside(o)}
+ if(c==='movimenti'&&(k==='ore'||k==='dip'||k==='tipo')&&o.tipo==='manodopera'&&o.dip){const d=C.operai[o.dip];o.importo=r2(num(o.ore)*num(d&&d.costo));save(c,id);const ii=app.querySelector(`input[data-c="movimenti"][data-id="${CSS.escape(id)}"][data-k="importo"]`);if(ii)ii.value=o.importo}
  if(c==='movimenti'){const e=$('#csum'),k=C.cantieri[o.cantiere];if(e&&k)e.innerHTML=contoSum(k)}
  if(c==='magazzino'){const e=$('#msum');if(e)e.innerHTML=magSum()}
  if(c==='preventivi'&&view==='preventivi'){const p=C.preventivi[id];if(sub){const r=o;const e=document.getElementById('imp-'+r.id);if(e)e.textContent=E(num(r.qta)*num(r.prezzo));const m=document.getElementById('mgr-'+r.id);if(m&&U())m.innerHTML=mgHtml(r.costo,r.prezzo,num(r.qta))}const t=$('#tot');if(t)t.innerHTML=totHtml(p)}
@@ -1333,6 +1354,7 @@ app.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.mk&&el.tagName!=='SELECT'){M[el.dataset.mk]=el.value.trim();matUpd();return}
  if(el.dataset.mf){const m=matOf();const cm=C.config.materiali=C.config.materiali||{};const o=(cm[m.id]=cm[m.id]||{})[el.dataset.mc]=cm[m.id][el.dataset.mc]||{};const v=el.value.trim();if(v==='')delete o[el.dataset.mf];else o[el.dataset.mf]=num(v);save('config','materiali');matUpd();return}
  if(el.dataset.quick){quickSet(el,false);return}
+ if(el.dataset.oo){if(el.dataset.oo in oreSel){oreSel[el.dataset.oo]=num(el.value)}const t=$('#oretot');if(t)t.innerHTML=oreTotTxt();return}
  if(el.id==='imptxt'){impText=el.value;return}
  if(el.dataset.misl&&el.type!=='checkbox'){const p=C.preventivi[el.dataset.misl];if(!p)return;const l=p.mis.locali[num(el.dataset.i)];if(!l)return;l[el.dataset.f]=el.dataset.f==='nome'?el.value:num(el.value);misRefresh(p);return}
  if(el.dataset.mish){const p=C.preventivi[el.dataset.mish];if(!p)return;p.mis=p.mis||{locali:[]};p.mis.h=num(el.value);misRefresh(p);return}
@@ -1365,6 +1387,8 @@ app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.plan){const key=el.dataset.plan;if(el.value)C.plan[key]={data:el.dataset.d,squadra:el.dataset.s,cantiere:el.value};else delete C.plan[key];save('plan',key);render();return}
  if(el.dataset.addv&&el.value){const p=C.preventivi[el.dataset.addv],v=C.listino[el.value];if(p&&v){{const r={id:uid(),lid:v.id,desc:v.desc,um:v.um,qta:1,costo:num(v.costo),prezzo:num(v.prezzo)};if(U()){const a=raFromListino(v);if(a)r.an=a}(p.righe=p.righe||[]).push(r)}save('preventivi',p.id);render();toast('Voce aggiunta: imposta la quantità')}return}
  if(el.dataset.catint!==undefined){const i=C.config.impresa=C.config.impresa||{};const set=new Set(catInt());el.checked?set.add(el.dataset.catint):set.delete(el.dataset.catint);i.catInterne=[...set];save('config','impresa');render();return}
+ if(el.dataset.oc){const id=el.dataset.oc;if(el.checked)oreSel[id]=8;else delete oreSel[id];render();return}
+ if(el.dataset.od!==undefined){oreD=el.value;const k=C.cantieri[oreK];if(k)oreFromPlan(k);render();return}
  if(el.dataset.dipf!==undefined){dipF=el.value;render();return}
  if(el.dataset.dsq!==undefined){const id=el.dataset.dsq;L('squadre').forEach(x=>{const m=x.membri||[];const has=m.includes(id);if(x.id===el.value&&!has){x.membri=[...m,id];save('squadre',x.id)}else if(x.id!==el.value&&has){x.membri=m.filter(v=>v!==id);if(x.capo===id)x.capo='';save('squadre',x.id)}});render();toast(el.value?'Dipendente spostato nella squadra':'Dipendente tolto dalla squadra');return}
  if(el.dataset.mem){const s=C.squadre[el.dataset.mem];if(!s)return;const m=new Set(s.membri||[]);el.checked?m.add(el.value):m.delete(el.value);s.membri=[...m];save('squadre',s.id)}});
