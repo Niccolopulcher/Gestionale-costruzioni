@@ -1430,7 +1430,9 @@ app.addEventListener('change',e=>{const el=e.target;
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){if(b.tagName==='A')e.preventDefault();A[b.dataset.act](b,e)}});
 
 const VIEWS=['preventivi','capitolati','dipendenti','squadre','cantieri','contabilita','magazzino','listino','prezzi','materiali','impresa','utenti'];
-function route(){const h=location.hash.slice(1);const m=h.match(/^(preventivo|capitolato|sal|conto)-([a-z0-9]+)$/);if(m){kind=m[1];view={preventivo:'preventivi',capitolato:'capitolati',sal:'contabilita',conto:'contabilita'}[kind];sel=m[2]}else{kind='';view=VIEWS.includes(h)?h:'preventivi';sel=null}render();window.scrollTo(0,0)}
+// Safari a volte tiene l'icona vecchia della scheda per la pagina iniziale: la ripubblichiamo a ogni cambio di sezione.
+function favRefresh(){document.querySelectorAll('link[rel="icon"]').forEach(l=>{const n=l.cloneNode();n.href=l.href.replace(/([?&]v=)[^&]*/,'$1'+7);l.replaceWith(n)})}
+function route(){if(!location.hash)history.replaceState(null,'','#preventivi');setTimeout(favRefresh,300);const h=location.hash.slice(1);const m=h.match(/^(preventivo|capitolato|sal|conto)-([a-z0-9]+)$/);if(m){kind=m[1];view={preventivo:'preventivi',capitolato:'capitolati',sal:'contabilita',conto:'contabilita'}[kind];sel=m[2]}else{kind='';view=VIEWS.includes(h)?h:'preventivi';sel=null}render();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 db=FDB;
 dl={async save({filename,data}){const w=window.open('','_blank');if(!w){const e=new Error('popup');e.code='popup';throw e}
