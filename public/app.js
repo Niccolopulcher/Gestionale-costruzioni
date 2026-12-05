@@ -149,7 +149,7 @@ function edPrev(p){
  L('listino').filter(v=>!interno(v)).sort((a,b)=>String(a.desc).localeCompare(String(b.desc))).forEach(v=>(g[v.cat||'Varie']=g[v.cat||'Varie']||[]).push(v));
  return `<a class="back" href="#preventivi">← Tutti i preventivi</a>
  <div class="head"><h1>Preventivo ${esc(p.numero)}</h1><div class="acts">
- ${dl?`<button class="btn pri" data-act="dlPrev" data-id="${esc(p.id)}">Apri documento</button>`:''}
+ ${dl?`<button class="btn pri" data-act="dlPrev" data-id="${esc(p.id)}">Apri documento</button>`:''}${dl&&U()?`<button class="btn" data-act="dlPrevInt" data-id="${esc(p.id)}">Documento interno</button>`:''}
  <button class="btn" data-act="copyPrev" data-id="${esc(p.id)}">Copia testo</button>
  <button class="btn" data-act="toCap" data-id="${esc(p.id)}">Capitolato</button>
  <button class="btn" data-act="dupPrev" data-id="${esc(p.id)}">Duplica</button>${delBtn('preventivi',p.id,'Elimina')}</div></div>
@@ -1181,10 +1181,20 @@ const docShell=(t,b)=>`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8
 let LOGO='';fetch('img/logo.png').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const f=new FileReader();f.onload=()=>LOGO=f.result;f.readAsDataURL(b)}).catch(()=>{});
 const impBlock=()=>{const i=imp();return `<div>${LOGO?`<img src="${LOGO}" alt="" style="height:15mm;display:block;margin-bottom:2mm">`:''}<b>${esc(i.nome)}</b><br>${esc(i.indirizzo)}${i.piva?'<br>P.IVA '+esc(i.piva):''}<br>${esc([i.tel,i.email].filter(Boolean).join(' · '))}</div>`};
 function computo(p){const t=tot(p);return `<table><thead><tr><th>N.</th><th>Descrizione</th><th>U.M.</th><th class="n">Q.tà</th><th class="n">Prezzo un.</th><th class="n">Importo</th></tr></thead><tbody>${(p.righe||[]).map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.desc)}</td><td>${esc(r.um)}</td><td class="n">${nf.format(num(r.qta))}</td><td class="n">${E(r.prezzo)}</td><td class="n">${E(num(r.qta)*num(r.prezzo))}</td></tr>`).join('')}</tbody></table>
- <table class="t" style="width:60%;margin-left:40%"><tr><td>Totale lavori</td><td class="n">${E(t.lav)}</td></tr>${t.sc?`<tr><td>Sconto ${nf.format(num(p.sconto))}%</td><td class="n">− ${E(t.sc)}</td></tr>`:''}<tr><td>Oneri della sicurezza (non soggetti a ribasso)</td><td class="n">${E(t.on)}</td></tr><tr><td>Imponibile</td><td class="n">${E(t.im)}</td></tr><tr><td>IVA ${nf.format(num(p.iva))}%</td><td class="n">${E(t.iv)}</td></tr><tr class="g"><td>Totale</td><td class="n">${E(t.tot)}</td></tr></table>`}
+ <table class="t" style="width:60%;margin-left:40%"><tr><td>Totale lavori</td><td class="n">${E(t.lav)}</td></tr>${t.sc?`<tr><td>Sconto ${nf.format(num(p.sconto))}%</td><td class="n">− ${E(t.sc)}</td></tr>`:''}<tr><td>Oneri della sicurezza (non soggetti a ribasso)</td><td class="n">${E(t.on)}</td></tr><tr><td>Imponibile</td><td class="n">${E(t.im)}</td></tr><tr><td>IVA ${nf.format(num(p.iva))}%${num(p.iva)?'':' (esente / inversione contabile)'}</td><td class="n">${E(t.iv)}</td></tr><tr class="g"><td>Totale IVA compresa</td><td class="n">${E(t.tot)}</td></tr></table>`}
 function prevDoc(p){return docShell('Preventivo '+p.numero,`<div class="hd">${impBlock()}<div style="text-align:right">Spett.le<br><b>${esc(p.cliente)}</b><br>${esc(p.indirizzo)}</div></div>
  <h1>Preventivo n. ${esc(p.numero)}</h1><p>Data: ${fmtD(p.data)}<br>Oggetto: <b>${esc(p.oggetto)}</b>${p.indirizzo?'<br>Luogo dei lavori: '+esc(p.indirizzo):''}</p>${computo(p)}
  ${p.note?`<h2>Note e condizioni</h2><p>${esc(p.note).replace(/\n/g,'<br>')}</p>`:''}<div class="firme"><div>L’impresa</div><div>Per accettazione, il committente</div></div>`)}
+// Documento interno: stesso preventivo con costi e margini, da NON consegnare al cliente.
+function prevDocInt(p){const t=tot(p);const R=p.righe||[];const cT=R.reduce((s,r)=>s+num(r.qta)*num(r.costo),0);const mg=t.lav-t.sc-cT;const base=t.lav-t.sc;
+ return docShell('Preventivo '+p.numero+' – interno',`<style>@page{size:A4 landscape;margin:12mm}body{max-width:270mm;font-size:9.5pt}th,td{padding:1.4mm 1.2mm}.int{background:#fff4e0;border:1px solid #a35d0a;color:#7a4300;padding:2mm 3mm;border-radius:2mm;font-weight:bold;margin-bottom:4mm}.c{background:#f6f5ef}</style>
+ <div class="int">DOCUMENTO INTERNO – contiene costi e margini: non consegnare al cliente</div>
+ <div class="hd">${impBlock()}<div style="text-align:right">Cliente<br><b>${esc(p.cliente)}</b><br>${esc(p.indirizzo)}</div></div>
+ <h1>Preventivo n. ${esc(p.numero)} – analisi interna</h1><p>Data: ${fmtD(p.data)}<br>Oggetto: <b>${esc(p.oggetto)}</b></p>
+ <table><thead><tr><th>N.</th><th>Descrizione</th><th>U.M.</th><th class="n">Q.tà</th><th class="n c">Costo un.</th><th class="n c">Costo tot.</th><th class="n">Prezzo un.</th><th class="n">Importo</th><th class="n">Margine</th></tr></thead><tbody>
+ ${R.map((r,i)=>{const q=num(r.qta),co=num(r.costo),pr=num(r.prezzo);return `<tr><td>${i+1}</td><td>${esc(r.desc)}</td><td>${esc(r.um)}</td><td class="n">${nf.format(q)}</td><td class="n c">${co>0?E(co):'—'}</td><td class="n c">${co>0?E(q*co):'—'}</td><td class="n">${E(pr)}</td><td class="n">${E(q*pr)}</td><td class="n">${pr>0&&co>0?pct((pr-co)/pr*100):'—'}</td></tr>`}).join('')}</tbody></table>
+ <div style="display:flex;gap:10mm;align-items:flex-start"><table class="t" style="width:50%"><tr><td>Costo totale previsto</td><td class="n">${E(cT)}</td></tr><tr><td>Margine lordo</td><td class="n">${E(mg)}</td></tr><tr class="g"><td>Margine sul prezzo</td><td class="n">${base?pct(mg/base*100):'—'}</td></tr></table>
+ <table class="t" style="width:50%"><tr><td>Totale lavori</td><td class="n">${E(t.lav)}</td></tr>${t.sc?`<tr><td>Sconto ${nf.format(num(p.sconto))}%</td><td class="n">− ${E(t.sc)}</td></tr>`:''}<tr><td>Oneri della sicurezza</td><td class="n">${E(t.on)}</td></tr><tr><td>Imponibile</td><td class="n">${E(t.im)}</td></tr><tr><td>IVA ${nf.format(num(p.iva))}%${num(p.iva)?'':' (esente / inversione contabile)'}</td><td class="n">${E(t.iv)}</td></tr><tr class="g"><td>Totale IVA compresa</td><td class="n">${E(t.tot)}</td></tr></table></div>`)}
 function capDoc(c){const p=C.preventivi[c.prev]||{};return docShell('Capitolato d’appalto',`<div class="hd">${impBlock()}<div style="text-align:right">Committente<br><b>${esc(p.cliente)}</b></div></div>
  <h1>Capitolato speciale d’appalto</h1><p>Oggetto: <b>${esc(p.oggetto)}</b><br>Luogo dei lavori: ${esc(p.indirizzo)}</p>
  ${(c.clausole||[]).map((x,i)=>`<h2>Art. ${i+1} – ${esc(x.titolo)}</h2><p>${esc(fill(c,x.testo)).replace(/\n/g,'<br>')}</p>`).join('')}
@@ -1209,6 +1219,7 @@ const A={
  addRiga(b){const p=P(b);(p.righe=p.righe||[]).push({id:uid(),desc:'',um:'a corpo',qta:1,costo:0,prezzo:0});save('preventivi',p.id);render();const t=app.querySelectorAll('.riga textarea');t.length&&t[t.length-1].focus()},
  delRiga(b){if(!arm(b))return;const p=P(b);p.righe=p.righe.filter(r=>r.id!==b.dataset.sid);save('preventivi',p.id);render()},
  dlPrev(b){const p=P(b);download('Preventivo-'+fname(p.numero+'-'+(p.cliente||''))+'.html',prevDoc(p))},
+ dlPrevInt(b){const p=P(b);download('Interno-Preventivo-'+fname(p.numero+'-'+(p.cliente||''))+'.html',prevDocInt(p))},
  copyPrev(b){copy(prevText(P(b)))},
  toCap(b){const p=P(b);const ex=L('capitolati').find(c=>c.prev===p.id);if(ex){location.hash='capitolato-'+ex.id;return}const c=newCapObj(p.id);const k=C.cantieri[p.cantiere];if(k&&k.inizio){c.inizio=k.inizio;if(k.fine)c.durata=Math.max(1,Math.round((pDate(k.fine)-pDate(k.inizio))/864e5))}C.capitolati[c.id]=c;save('capitolati',c.id);location.hash='capitolato-'+c.id},
  newCap(){const c=newCapObj('');C.capitolati[c.id]=c;save('capitolati',c.id);location.hash='capitolato-'+c.id},
