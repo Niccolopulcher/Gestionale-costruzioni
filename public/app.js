@@ -1048,7 +1048,7 @@ function contoCalc(k){const today=iso(new Date());const ps=L('preventivi').filte
   const cap=capOf(p.id);const a=cap?t.im*num(cap.anticipo)/100:0;if(p.antInc)antInc+=a;else antDa+=a});
  const mov=L('movimenti').filter(m=>m.cantiere===k.id);const cst=mov.filter(m=>m.tipo!=='incasso');const byT={};
  cst.forEach(m=>byT[m.tipo]=(byT[m.tipo]||0)+num(m.importo));
- const oreGg=new Set(mov.filter(m=>m.tipo==='manodopera'&&m.dip).map(m=>m.data));const pl=L('plan').filter(e=>e.cantiere===k.id&&e.data<=today&&C.squadre[e.squadra]&&!oreGg.has(e.data));const manoProg=k.noProg?0:pl.reduce((s,e)=>s+crewCost(e.squadra).eur,0);if(manoProg)byT.programma=manoProg;
+ const oreGg=new Set(mov.filter(m=>m.tipo==='manodopera'&&m.dip).flatMap(movDays));const pl=L('plan').filter(e=>e.cantiere===k.id&&e.data<=today&&C.squadre[e.squadra]&&!oreGg.has(e.data));const manoProg=k.noProg?0:pl.reduce((s,e)=>s+crewCost(e.squadra).eur,0);if(manoProg)byT.programma=manoProg;
  const costi=Object.values(byT).reduce((a,b)=>a+b,0);const altriInc=mov.filter(m=>m.tipo==='incasso').reduce((s,m)=>s+num(m.importo),0);
  return{nsal:L('sal').filter(s=>ps.some(p=>p.id===s.prev)).length,ps,contratto,costoPrev,maturato,avz:contratto?maturato/contratto:0,salDa,salFatt,salPag,antDa,antInc,incassato:salPag+antInc+altriInc,daInc:salDa+antDa,salScad,costi,byT,debiti:cst.filter(m=>!m.pagato).reduce((s,m)=>s+num(m.importo),0),manoProg,giorn:pl.length,mg:maturato-costi,mgPrev:contratto-costoPrev,mov}}
 function contoSum(k){const x=contoCalc(k);const cp=x.costoPrev?x.costi/x.costoPrev:0;const mx=Math.max(1,...Object.values(x.byT));
@@ -1061,18 +1061,24 @@ function contoSum(k){const x=contoCalc(k);const cp=x.costoPrev?x.costi/x.costoPr
  <div class="sum">${Object.entries(x.byT).sort((a,b)=>b[1]-a[1]).map(([t,v])=>`<div class="bar" style="--c:${TCOL[t]||'#868e96'}"><span><span class="dot"></span>${t==='programma'?`Manodopera da programma squadre (${x.giorn} ${x.giorn===1?'giornata':'giornate'}, stima)`:esc(TIPI[t]||t)}</span><b class="num">${E(v)}</b><i><em style="width:${(v/mx*100).toFixed(1)}%"></em></i></div>`).join('')||'<p class="empty">Nessun costo registrato.</p>'}</div>
  <div class="stats"><div><span>Costi previsti nei preventivi</span><b>${E(x.costoPrev)}</b></div><div><span>Speso sul previsto</span><b>${x.costoPrev?pct(cp*100):'—'}</b></div><div><span>Da pagare ai fornitori</span><b class="${x.debiti?'neg':''}">${E(x.debiti)}</b></div><div><span>Cassa del cantiere (incassi − costi pagati)</span><b>${E(x.incassato-(x.costi-x.debiti))}</b></div></div></section>`}
 /* ---------- ore dei dipendenti sul cantiere ---------- */
-let oreK=null,oreD='',oreSel={};
+let oreK=null,oreD='',oreSel={},oreM='giorno',oreA='',oreFer=true;
+// giorni coperti: un giorno solo, oppure un periodo (di base solo lunedì-venerdì)
+function dayRange(da,a,fer){const out=[];if(!da)return out;if(!a||a<da)return [da];let [y,m,g]=da.split('-').map(Number);let d=new Date(y,m-1,g);for(let i=0;i<400;i++){const x=iso(d);if(x>a)break;const w=d.getDay();if(!fer||(w!==0&&w!==6))out.push(x);d.setDate(d.getDate()+1)}return out}
+const oreDays=()=>oreM==='periodo'?dayRange(oreD,oreA,oreFer):(oreD?[oreD]:[]);
+const movDays=m=>m.al?dayRange(m.data,m.al,m.fer!==false):[m.data];
 const dipName=o=>o?(o.nome||'senza nome'):'';
 function dipOpts(cur){const a=L('operai').filter(o=>o.attivo!==false||o.id===cur).sort(byName);return [['','— scegli —'],...a.map(o=>[o.id,dipName(o)+(num(o.costo)>0?'':' (costo mancante)')])]}
-function oreOpen(k){oreK=k.id;oreD=iso(new Date());oreSel={};oreFromPlan(k)}
-function oreFromPlan(k){L('plan').filter(e=>e.cantiere===k.id&&e.data===oreD).forEach(e=>{const s=C.squadre[e.squadra];(s&&s.membri||[]).forEach(id=>{const o=C.operai[id];if(o&&o.attivo!==false&&!(id in oreSel))oreSel[id]=8})})}
-function oreTot(){return Object.entries(oreSel).reduce((a,[id,h])=>{const o=C.operai[id];a.h+=num(h);a.e+=num(h)*num(o&&o.costo);return a},{h:0,e:0})}
-function oreTotTxt(){const t=oreTot(),n=Object.keys(oreSel).length;return n?`${n} ${n===1?'dipendente':'dipendenti'} · ${nf.format(t.h)} ore · <b>${E(t.e)}</b>`:'Nessun dipendente scelto'}
-function oreHtml(k){const a=L('operai').filter(o=>o.attivo!==false).sort(byName),sq=L('squadre').sort(byName);const reg=new Set(L('movimenti').filter(m=>m.cantiere===k.id&&m.tipo==='manodopera'&&m.data===oreD&&m.dip).map(m=>m.dip));
- return `<div class="orebox"><div class="oreh"><label class="f"><span>Giorno</span><input type="date" data-od value="${esc(oreD)}"></label>
+function oreOpen(k){oreK=k.id;oreD=iso(new Date());oreA=oreD;oreSel={};oreFromPlan(k)}
+function oreFromPlan(k){const ds=new Set(oreDays());L('plan').filter(e=>e.cantiere===k.id&&ds.has(e.data)).forEach(e=>{const s=C.squadre[e.squadra];(s&&s.membri||[]).forEach(id=>{const o=C.operai[id];if(o&&o.attivo!==false&&!(id in oreSel))oreSel[id]=8})})}
+function oreTot(){const n=oreDays().length;return Object.entries(oreSel).reduce((a,[id,h])=>{const o=C.operai[id];a.h+=num(h)*n;a.e+=num(h)*n*num(o&&o.costo);return a},{h:0,e:0})}
+function oreTotTxt(){const t=oreTot(),n=Object.keys(oreSel).length;const g=oreDays().length;return n?`${n} ${n===1?'dipendente':'dipendenti'}${oreM==='periodo'?` × ${g} ${g===1?'giorno':'giorni'}`:''} · ${nf.format(t.h)} ore · <b>${E(t.e)}</b>`:'Nessun dipendente scelto'}
+function oreHtml(k){const a=L('operai').filter(o=>o.attivo!==false).sort(byName),sq=L('squadre').sort(byName);const ds=new Set(oreDays()),g=ds.size;const reg=new Set(L('movimenti').filter(m=>m.cantiere===k.id&&m.tipo==='manodopera'&&m.dip&&movDays(m).some(d=>ds.has(d))).map(m=>m.dip));
+ return `<div class="orebox"><div class="oreh"><div class="subtabs" role="tablist" style="margin:0"><a href="#" role="tab" data-act="oreMode" data-m="giorno" class="${oreM==='giorno'?'on':''}">Un giorno</a><a href="#" role="tab" data-act="oreMode" data-m="periodo" class="${oreM==='periodo'?'on':''}">Periodo</a></div>
+ <label class="f"><span>${oreM==='periodo'?'Dal':'Giorno'}</span><input type="date" data-od value="${esc(oreD)}"></label>
+ ${oreM==='periodo'?`<label class="f"><span>Al</span><input type="date" data-oa value="${esc(oreA)}"></label><label class="cbl"><input class="cb" type="checkbox" data-ofer ${oreFer?'checked':''}> Solo da lunedì a venerdì</label><span class="mute">${g} ${g===1?'giorno lavorativo':'giorni lavorativi'}</span>`:''}
  ${sq.length?`<div class="oresq"><span class="mute">Aggiungi tutta una squadra:</span> ${sq.map(s=>`<button class="btn sm" data-act="oreSq" data-id="${esc(s.id)}">${esc(s.nome)}</button>`).join(' ')}</div>`:''}</div>
- <div class="orel">${a.map(o=>{const on=o.id in oreSel;return `<div class="orer${on?' on':''}"><label class="cbl"><input class="cb" type="checkbox" data-oc="${esc(o.id)}" ${on?'checked':''}> <span><b>${esc(dipName(o))}</b><small class="mute"> ${esc(o.qualifica||'')}${num(o.costo)>0?' · '+E(o.costo)+'/h':' · <span class="neg">costo orario mancante</span>'}${reg.has(o.id)?' · già registrato in questo giorno':''}</small></span></label>
- <label class="m oreh2"><span>Ore</span><input type="text" inputmode="decimal" data-oo="${esc(o.id)}" value="${on?esc(String(oreSel[o.id]).replace('.',',')):''}" placeholder="8" ${on?'':'disabled'}></label></div>`}).join('')||'<p class="empty">Nessun dipendente attivo: aggiungili in Dipendenti e squadre.</p>'}</div>
+ <div class="orel">${a.map(o=>{const on=o.id in oreSel;return `<div class="orer${on?' on':''}"><label class="cbl"><input class="cb" type="checkbox" data-oc="${esc(o.id)}" ${on?'checked':''}> <span><b>${esc(dipName(o))}</b><small class="mute"> ${esc(o.qualifica||'')}${num(o.costo)>0?' · '+E(o.costo)+'/h':' · <span class="neg">costo orario mancante</span>'}${reg.has(o.id)?` · <span class="neg">ore già registrate ${oreM==='periodo'?'in questo periodo':'in questo giorno'}</span>`:''}</small></span></label>
+ <label class="m oreh2"><span>${oreM==='periodo'?'Ore al giorno':'Ore'}</span><input type="text" inputmode="decimal" data-oo="${esc(o.id)}" value="${on?esc(String(oreSel[o.id]).replace('.',',')):''}" placeholder="8" ${on?'':'disabled'}></label></div>`}).join('')||'<p class="empty">Nessun dipendente attivo: aggiungili in Dipendenti e squadre.</p>'}</div>
  <div class="oref"><span id="oretot">${oreTotTxt()}</span><div class="acts"><button class="btn" data-act="oreClose">Annulla</button><button class="btn pri" data-act="oreSave" data-id="${esc(k.id)}">Registra le ore</button></div></div></div>`}
 function vCont(){
  if(sel&&kind==='sal')return C.sal[sel]?edSal(C.sal[sel]):'<p class="empty">SAL non trovato. <a href="#contabilita">Torna alla contabilità</a></p>';
@@ -1332,9 +1338,10 @@ const A={
  scDel(b){const o=C.operai[b.dataset.id];if(!o)return;o.scad=(o.scad||[]).filter(x=>x.id!==b.dataset.sid);save('operai',o.id);render()},
  oreOpen(b){const k=C.cantieri[b.dataset.id];if(!k)return;oreOpen(k);render()},
  oreClose(){oreK=null;render()},
+ oreMode(b){oreM=b.dataset.m;if(!oreA||oreA<oreD)oreA=oreD;const k=C.cantieri[oreK];if(k)oreFromPlan(k);render()},
  oreSq(b){const s=C.squadre[b.dataset.id];(s&&s.membri||[]).forEach(id=>{const o=C.operai[id];if(o&&o.attivo!==false&&!(id in oreSel))oreSel[id]=8});render()},
- oreSave(b){const k=C.cantieri[b.dataset.id];const ids=Object.keys(oreSel).filter(id=>num(oreSel[id])>0&&C.operai[id]);if(!k||!ids.length){toast('Scegli almeno un dipendente con le ore');return}if(!oreD){toast('Scegli il giorno');return}
-  let h=0,eu=0;ids.forEach(id=>{const o=C.operai[id],ore=num(oreSel[id]),imp=r2(ore*num(o.costo));h+=ore;eu+=imp;const mid=uid();C.movimenti[mid]={id:mid,cantiere:k.id,data:oreD,tipo:'manodopera',dip:id,ore,desc:'',fornitore:'',doc:'',importo:imp,pagato:true};save('movimenti',mid)});
+ oreSave(b){const k=C.cantieri[b.dataset.id];const ids=Object.keys(oreSel).filter(id=>num(oreSel[id])>0&&C.operai[id]);if(!k||!ids.length){toast('Scegli almeno un dipendente con le ore');return}if(!oreD){toast('Scegli il giorno');return}const days=oreDays();if(!days.length){toast('Nel periodo scelto non ci sono giorni lavorativi');return}const per=oreM==='periodo'&&days.length>1;
+  let h=0,eu=0;ids.forEach(id=>{const o=C.operai[id],hg=num(oreSel[id]),ore=r2(hg*days.length),imp=r2(ore*num(o.costo));h+=ore;eu+=imp;const mid=uid();C.movimenti[mid]=Object.assign({id:mid,cantiere:k.id,data:days[0],tipo:'manodopera',dip:id,ore,desc:per?`Dal ${fmtD(days[0])} al ${fmtD(days[days.length-1])} · ${days.length} giorni × ${nf.format(hg)} h`:'',fornitore:'',doc:'',importo:imp,pagato:true},per?{al:days[days.length-1],fer:oreFer}:{});save('movimenti',mid)});
   oreK=null;render();toast(`Registrate ${nf.format(h)} ore di ${ids.length} ${ids.length===1?'dipendente':'dipendenti'}: ${E(eu)}`)},
  newMov(b){const id=uid();const t=b.dataset.t;C.movimenti[id]={id,cantiere:b.dataset.id,data:iso(new Date()),tipo:t,desc:'',fornitore:'',doc:'',importo:0,pagato:t==='incasso'};save('movimenti',id);if(mvf!=='tutti'){mvf='tutti'}render();const r=app.querySelector(`.lr.mv input[data-id="${CSS.escape(id)}"][data-k="desc"]`);r&&r.focus()},
  newMz(){const id=uid();C.magazzino[id]={id,cat:'Varie',desc:'',um:'cad',qta:0,min:0,dove:'',val:0};save('magazzino',id);mzf='tutti';render();const r=app.querySelector(`.lr.mz input[data-id="${CSS.escape(id)}"][data-k="desc"]`);r&&r.focus()},
@@ -1438,7 +1445,9 @@ app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.addv&&el.value){const p=C.preventivi[el.dataset.addv],v=C.listino[el.value];if(p&&v){{const r={id:uid(),lid:v.id,desc:v.desc,um:v.um,qta:1,costo:num(v.costo),prezzo:num(v.prezzo)};if(U()){const a=raFromListino(v);if(a)r.an=a}(p.righe=p.righe||[]).push(r)}save('preventivi',p.id);render();toast('Voce aggiunta: imposta la quantità')}return}
  if(el.dataset.catint!==undefined){const i=C.config.impresa=C.config.impresa||{};const set=new Set(catInt());el.checked?set.add(el.dataset.catint):set.delete(el.dataset.catint);i.catInterne=[...set];save('config','impresa');render();return}
  if(el.dataset.oc){const id=el.dataset.oc;if(el.checked)oreSel[id]=8;else delete oreSel[id];render();return}
- if(el.dataset.od!==undefined){oreD=el.value;const k=C.cantieri[oreK];if(k)oreFromPlan(k);render();return}
+ if(el.dataset.oa!==undefined){oreA=el.value;const k=C.cantieri[oreK];if(k)oreFromPlan(k);render();return}
+ if(el.dataset.ofer!==undefined){oreFer=el.checked;render();return}
+ if(el.dataset.od!==undefined){oreD=el.value;if(oreM==='periodo'&&(!oreA||oreA<oreD))oreA=oreD;const k=C.cantieri[oreK];if(k)oreFromPlan(k);render();return}
  if(el.dataset.rata){const sa=C.sal[el.dataset.rata];if(!sa)return;const rr=salRate(sa);const inc=rr.map(r=>r.ok);inc[num(el.dataset.i)]=el.checked;sa.inc=inc;if(inc.every(Boolean))sa.stato='pagato';else if(sa.stato==='pagato')sa.stato='fatturato';if(sa.stato==='emesso'&&el.checked){sa.stato='fatturato';if(!sa.dataFatt)sa.dataFatt=iso(new Date())}save('sal',sa.id);render();return}
  if(el.dataset.dipf!==undefined){dipF=el.value;render();return}
  if(el.dataset.dsq!==undefined){const id=el.dataset.dsq;L('squadre').forEach(x=>{const m=x.membri||[];const has=m.includes(id);if(x.id===el.value&&!has){x.membri=[...m,id];save('squadre',x.id)}else if(x.id!==el.value&&has){x.membri=m.filter(v=>v!==id);if(x.capo===id)x.capo='';save('squadre',x.id)}});render();toast(el.value?'Dipendente spostato nella squadra':'Dipendente tolto dalla squadra');return}
