@@ -1,11 +1,12 @@
-/* VOICE: concreto, da ufficio di cantiere: denso dove serve, calmo altrove
+/* COLORI: verde bosco per la fascia, ocra per le azioni (scelta del titolare, dicembre 2026)
+   VOICE: concreto, da ufficio di cantiere: denso dove serve, calmo altrove
    IDEA: la cartella di cantiere — registro e lavagna appesi in baracca
    PICTURE: lo strumento stesso: computo, cedolino dei totali, lavagna settimanale delle squadre
    COLOUR and TYPE: fascia blu progetto, fondo cemento, arancio sicurezza per le azioni; Barlow Condensed + Barlow
    LAYOUT: fascia fissa con schede, poi lo strumento; le colonne si impilano sotto 760px */
 :root{color-scheme:light dark;
---bg:light-dark(#eeede8,#111316);--card:light-dark(#fff,#1a1d22);--ink:light-dark(#15171b,#ecebe6);--mute:light-dark(#5b626d,#9ba2ad);--line:light-dark(#d8d6ce,#2b3038);
---band:light-dark(#1d43a6,#16327a);--acc:light-dark(#d9480f,#ff7b33);--soft:light-dark(#f6f5f1,#14171b);
+--bg:light-dark(#eeede6,#121614);--card:light-dark(#fff,#1a201d);--ink:light-dark(#16191a,#eaebe5);--mute:light-dark(#5a6259,#9fa89f);--line:light-dark(#d8d6cc,#2a332e);
+--band:light-dark(#1f4a36,#173a2a);--acc:light-dark(#a35d0a,#e0a43a);--acc-ink:light-dark(#fff,#1a1206);--hi:#e8b04a;--soft:light-dark(#f6f5ef,#141915);
 --ok:light-dark(#2b8a3e,#69db7c);--warn:light-dark(#c92a2a,#ff8787)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -18,7 +19,7 @@ header{background:var(--band);color:#fff;position:sticky;top:0;z-index:5;backgro
 #stat.warn{background:#ffd8a8;color:#5c2b00}
 nav{display:flex;gap:2px;overflow-x:auto;padding:0 max(4vw,16px);max-width:1240px;margin:auto;scrollbar-width:none}
 nav a{flex:none;color:rgba(255,255,255,.8);text-decoration:none;padding:11px 12px;font-weight:600;border-bottom:3px solid transparent}
-nav a.on{color:#fff;border-color:#ff8a3d}
+nav a.on{color:#fff;border-color:var(--hi)}
 main{max-width:1240px;margin:auto;padding:22px max(4vw,16px) 90px}
 .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
@@ -26,7 +27,7 @@ h2{font-size:24px;line-height:1.1;margin:0;font-weight:700}
 a{color:var(--band)}:root[data-theme=dark] a,.back{color:inherit}
 .back{font-weight:600;text-decoration:none;color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
 .btn{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .btn.dan,.armed{color:var(--warn)!important;border-color:var(--warn)!important}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
@@ -37,7 +38,7 @@ textarea{resize:vertical;line-height:1.4}
 .f{display:flex;flex-direction:column;gap:4px}.f>span{font-size:13px;color:var(--mute);font-weight:600}.f.w{grid-column:1/-1}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start;margin-bottom:16px}
 .split>.card{margin:0}
-.tot{position:sticky;top:118px;background:var(--band);color:#fff;border-radius:12px;padding:20px;box-shadow:0 10px 24px -14px rgba(10,30,90,.7)}
+.tot{position:sticky;top:118px;background:var(--band);color:#fff;border-radius:12px;padding:20px;box-shadow:0 10px 24px -14px rgba(10,45,30,.7)}
 .tot dl{margin:0}.tot dl div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.28)}
 .tot dt{opacity:.85}.tot dd{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .tot .lab{margin-top:14px;font-size:13px;opacity:.85}
