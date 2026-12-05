@@ -123,7 +123,7 @@ function render(){
  $('#brand img').alt=imp().nome||'Gestionale cantieri';
  if(!loaded){app.innerHTML='<p class="empty">Caricamento archivio…</p>';return}
  {const i=C.config.impresa;if(U()&&i&&/Strada De ?Valle 9\b/i.test(i.indirizzo||'')){i.indirizzo=i.indirizzo.replace(/Strada De ?Valle 9\b/i,'Strada Giorgio Devalle 9');save('config','impresa')}}
- app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,prezzi:vPrezzi,materiali:vMat,impresa:vImp,utenti:vUt}[view]||vPrev)();
+ app.innerHTML=({preventivi:vPrev,capitolati:vCap,dipendenti:vDip,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,prezzi:vPrezzi,materiali:vMat,impresa:vImp,utenti:vUt}[view]||vPrev)();
 }
 
 /* ---------- preventivi ---------- */
@@ -944,13 +944,38 @@ function vSq(){
  ${U()?`<section class="card"><div class="head"><h2>Manodopera della settimana</h2><b class="num">${E(totW)}</b></div>
  <div class="sum">${Object.entries(agg).sort((a,b)=>b[1].eur-a[1].eur).map(([id,a])=>{const k=C.cantieri[id];return `<div class="bar" style="--c:${col(k)}"><span><span class="dot"></span>${esc(k.nome)} · ${a.g} giornate squadra · ${a.ore} ore</span><b class="num">${E(a.eur)}</b><i><em style="width:${(a.eur/max*100).toFixed(1)}%"></em></i></div>`}).join('')||'<p class="empty">Nessuna giornata programmata in questa settimana.</p>'}</div>
  <p class="sample">Stima: 8 ore al giorno per ogni componente della squadra × costo orario dell’operaio.</p></section>`:''}
- <div class="head"><h2>Squadre</h2><button class="btn pri" data-act="newSq">+ Nuova squadra</button></div>
+ <div class="head"><div><h2>Squadre</h2><p class="mute" style="margin:0">Forma le squadre scegliendo tra i <a href="#dipendenti">dipendenti</a>, poi assegnale ai cantieri nel programma qui sopra.${(()=>{const fr=ops.filter(o=>o.attivo!==false&&!sq.some(x=>(x.membri||[]).includes(o.id))).length;return fr?` <b>${fr} ${fr===1?'dipendente non è':'dipendenti non sono'} in nessuna squadra.</b>`:''})()}</p></div><button class="btn pri" data-act="newSq">+ Nuova squadra</button></div>
  <div class="grid" style="margin-bottom:24px">${sq.map(s=>{const c=`data-c="squadre" data-id="${esc(s.id)}"`;const mem=new Set(s.membri||[]);return `<section class="card"><div class="ttl">${inp(c,'nome',s.nome,'text',0,'Nome squadra')}${delBtn('squadre',s.id)}</div>
  ${fld('Caposquadra',selx(c,'capo',s.capo,[['','— nessuno —'],...ops.map(o=>[o.id,o.nome])]))}
- <div style="margin-top:12px"><span class="mute">Componenti</span><div style="margin-top:6px">${ops.map(o=>`<label class="chk"><input type="checkbox" data-mem="${esc(s.id)}" value="${esc(o.id)}" ${mem.has(o.id)?'checked':''}>${esc(o.nome)}</label>`).join('')||'<span class="mute">Aggiungi prima gli operai.</span>'}</div></div></section>`}).join('')}</div>
- <div class="head"><h2>Operai</h2><button class="btn pri" data-act="newOp">+ Nuovo operaio</button></div>
- <section class="card"><div class="lr op lh"><span>Nome</span><span>Qualifica</span><span>Telefono</span>${U()?'<span>Costo orario €</span>':''}<span></span></div>
- ${ops.map(o=>{const c=`data-c="operai" data-id="${esc(o.id)}"`;return `<div class="lr op">${inp(c,'nome',o.nome,'text',0,'Nome e cognome')}${inp(c,'qualifica',o.qualifica,'text',0,'Qualifica')}${inp(c,'tel',o.tel,'tel',0,'Telefono')}${U()?inp(c,'costo',o.costo,'number',1,'€/ora'):''}${delBtn('operai',o.id)}</div>`}).join('')||'<p class="empty">Nessun operaio registrato.</p>'}</section>`;
+ <div style="margin-top:12px"><span class="mute">Componenti</span><div style="margin-top:6px">${ops.filter(o=>o.attivo!==false||mem.has(o.id)).map(o=>{const al=sq.filter(x=>x.id!==s.id&&(x.membri||[]).includes(o.id)).map(x=>x.nome);return `<label class="chk${al.length&&!mem.has(o.id)?' busy':''}"><input type="checkbox" data-mem="${esc(s.id)}" value="${esc(o.id)}" ${mem.has(o.id)?'checked':''}>${esc(o.nome||'(senza nome)')}${al.length?` <small class="mute">· in ${esc(al.join(', '))}</small>`:''}</label>`}).join('')||'<span class="mute">Prima inserisci i dipendenti nella sezione <a href="#dipendenti">Dipendenti</a>.</span>'}</div></div></section>`}).join('')}</div>
+`;
+}
+
+/* ---------- dipendenti ---------- */
+const QUAL=['Operaio comune','Operaio qualificato','Operaio specializzato','Capo squadra','Apprendista','Impiegato'];
+let dipF='attivi';
+const squadOf=id=>L('squadre').filter(s=>(s.membri||[]).includes(id));
+function vDip(){
+ const all=L('operai').sort(byName),sq=L('squadre').sort(byName);
+ const att=all.filter(o=>o.attivo!==false),vis=dipF==='tutti'?all:att;
+ const free=att.filter(o=>!squadOf(o.id).length);
+ const conCosto=att.filter(o=>num(o.costo)>0),media=conCosto.length?conCosto.reduce((s,o)=>s+num(o.costo),0)/conCosto.length:0;
+ const qOpts=v=>[['','— qualifica —'],...QUAL.map(q=>[q,q]),...(v&&!QUAL.includes(v)?[[v,v]]:[])];
+ return `<div class="head"><h1>Dipendenti</h1><button class="btn pri" data-act="newOp">+ Nuovo dipendente</button></div>
+ <div class="kpis"><div><span>Dipendenti attivi</span><b>${att.length}</b><small>${all.length-att.length?`${all.length-att.length} non più attivi`:'tutto il personale in forza'}</small></div>
+ <div><span>Non assegnati a una squadra</span><b class="${free.length?'neg':''}">${free.length}</b><small>${free.length?esc(free.slice(0,3).map(o=>o.nome||'senza nome').join(', '))+(free.length>3?'…':''):'tutti in una squadra'}</small></div>
+ ${U()?`<div><span>Costo orario medio</span><b>${conCosto.length?E(media)+'/h':'—'}</b><small>${att.length-conCosto.length?`${att.length-conCosto.length} senza costo inserito`:'su tutti i dipendenti attivi'}</small></div>`:`<div><span>Squadre</span><b>${sq.length}</b><small><a href="#squadre">vai alle squadre</a></small></div>`}</div>
+ <div class="sortr"><input class="search" type="search" data-q placeholder="Cerca per nome o qualifica" aria-label="Cerca dipendenti"><select data-dipf aria-label="Mostra"><option value="attivi" ${dipF==='attivi'?'selected':''}>Solo attivi</option><option value="tutti" ${dipF==='tutti'?'selected':''}>Tutti, anche non più attivi</option></select></div>
+ <section class="card"><div class="lr dp lh"><span>Nome e cognome</span><span>Qualifica</span><span>Telefono</span>${U()?'<span>Costo €/h</span>':''}<span>Squadra</span><span>Attivo</span><span></span></div>
+ ${vis.map(o=>{const c=`data-c="operai" data-id="${esc(o.id)}"`;const mine=squadOf(o.id);return `<div class="lr dp${o.attivo===false?' off':''}" data-t="${esc(((o.nome||'')+' '+(o.qualifica||'')).toLowerCase())}">
+ <label class="m"><span>Nome e cognome</span>${inp(c,'nome',o.nome,'text',0,'Nome e cognome')}</label>
+ <label class="m"><span>Qualifica</span>${selx(c,'qualifica',o.qualifica,qOpts(o.qualifica))}</label>
+ <label class="m"><span>Telefono</span>${inp(c,'tel',o.tel,'tel',0,'Telefono')}</label>
+ ${U()?`<label class="m"><span>Costo €/h</span>${inp(c,'costo',o.costo,'number',1,'€/ora')}</label>`:''}
+ <label class="m"><span>Squadra</span><select data-dsq="${esc(o.id)}" aria-label="Squadra"><option value="">— nessuna —</option>${sq.map(x=>`<option value="${esc(x.id)}" ${mine[0]&&mine[0].id===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}${mine.length>1?`<option disabled>(anche in: ${esc(mine.slice(1).map(x=>x.nome).join(', '))})</option>`:''}</select></label>
+ <label class="m chkc"><span>Attivo</span><input type="checkbox" ${c} data-k="attivo" ${o.attivo!==false?'checked':''} aria-label="Attivo"></label>
+ ${delBtn('operai',o.id)}</div>`}).join('')||'<p class="empty">Nessun dipendente: aggiungili con “Nuovo dipendente”.</p>'}</section>
+ <p class="mute">Poi vai su <a href="#squadre">Squadre</a> per formare le squadre e mandarle nei cantieri. Chi non è più attivo resta in archivio ma non compare nelle squadre.</p>`;
 }
 
 /* ---------- cantieri ---------- */
@@ -1231,7 +1256,7 @@ const A={
  resetCl(b){if(!arm(b))return;const c=K(b);c.clausole=DEF.map(([t,x])=>({id:uid(),titolo:t,testo:x}));save('capitolati',c.id);render();toast('Articoli standard ripristinati')},
  wk(b){const d=num(b.dataset.d);wk=d?addD(wk,d):monday(new Date());render()},
  newSq(){const id=uid();C.squadre[id]={id,nome:'Nuova squadra',capo:'',membri:[]};save('squadre',id);render()},
- newOp(){const id=uid();C.operai[id]={id,nome:'',qualifica:'',tel:'',costo:25};save('operai',id);render();const r=app.querySelectorAll('.lr.op input[data-k="nome"]');r.length&&r[r.length-1].focus()},
+ newOp(){const id=uid();C.operai[id]={id,nome:'',qualifica:'Operaio qualificato',tel:'',costo:31,attivo:true};save('operai',id);render();const r=app.querySelectorAll('.lr.op input[data-k="nome"]');r.length&&r[r.length-1].focus()},
  newCant(){const id=uid();C.cantieri[id]={id,nome:'Nuovo cantiere',indirizzo:'',cliente:'',stato:'attivo',inizio:iso(new Date()),fine:'',colore:L('cantieri').length%PAL.length};save('cantieri',id);render()},
  newVoce(){const id=uid();C.listino[id]={id,cat:'Varie',desc:'',um:'mq',costo:0,prezzo:0};save('listino',id);render();const r=app.querySelectorAll('.lr input[data-k="desc"]');r.length&&r[r.length-1].focus()},
  applyRic(b){if(!arm(b))return;const r=ric();let n=0;L('listino').forEach(v=>{if(num(v.costo)>0&&!interno(v)){v.prezzo=r2(num(v.costo)*(1+r/100));save('listino',v.id);n++}});render();toast(`Ricarico del ${pct(r)} applicato a ${n} voci`)},
@@ -1335,14 +1360,16 @@ app.addEventListener('change',e=>{const el=e.target;
   if(r&&v){r.costo=num(v.costo);r.prezzo=num(v.prezzo);r.lid=v.id;if(U()){const a=raFromListino(v);if(a)r.an=a}if(!r.um)r.um=v.um;if(!String(r.desc||'').trim())r.desc=v.desc;save('preventivi',p.id);render();toast('Prezzo assegnato dal listino')}else if(el.value)toast('Scegli una voce dall’elenco');return}
  if(el.dataset.anadd){const v=C.listino[el.dataset.anadd];if(v&&el.value){v.an=v.an||{comp:[]};v.an.comp=v.an.comp||[];v.an.comp.push({lid:el.value,q:1});save('listino',v.id);render()}return}
  if(el.id==='impfile'&&el.files&&el.files[0]){el.files[0].text().then(t=>{impText=t;const ta=$('#imptxt');if(ta)ta.value=t;toast('File caricato: premi Importa')});return}
- if(el.dataset.k&&(el.tagName==='SELECT'||el.type==='checkbox')){setField(el);render();return}
+ if(el.dataset.k&&(el.tagName==='SELECT'||el.type==='checkbox')){setField(el);render();if(el.dataset.c==='operai'&&el.dataset.k==='attivo'&&!el.checked)toast('Non più attivo: lo trovi scegliendo “Tutti, anche non più attivi”');return}
  if(el.dataset.plan){const key=el.dataset.plan;if(el.value)C.plan[key]={data:el.dataset.d,squadra:el.dataset.s,cantiere:el.value};else delete C.plan[key];save('plan',key);render();return}
  if(el.dataset.addv&&el.value){const p=C.preventivi[el.dataset.addv],v=C.listino[el.value];if(p&&v){{const r={id:uid(),lid:v.id,desc:v.desc,um:v.um,qta:1,costo:num(v.costo),prezzo:num(v.prezzo)};if(U()){const a=raFromListino(v);if(a)r.an=a}(p.righe=p.righe||[]).push(r)}save('preventivi',p.id);render();toast('Voce aggiunta: imposta la quantità')}return}
  if(el.dataset.catint!==undefined){const i=C.config.impresa=C.config.impresa||{};const set=new Set(catInt());el.checked?set.add(el.dataset.catint):set.delete(el.dataset.catint);i.catInterne=[...set];save('config','impresa');render();return}
+ if(el.dataset.dipf!==undefined){dipF=el.value;render();return}
+ if(el.dataset.dsq!==undefined){const id=el.dataset.dsq;L('squadre').forEach(x=>{const m=x.membri||[];const has=m.includes(id);if(x.id===el.value&&!has){x.membri=[...m,id];save('squadre',x.id)}else if(x.id!==el.value&&has){x.membri=m.filter(v=>v!==id);if(x.capo===id)x.capo='';save('squadre',x.id)}});render();toast(el.value?'Dipendente spostato nella squadra':'Dipendente tolto dalla squadra');return}
  if(el.dataset.mem){const s=C.squadre[el.dataset.mem];if(!s)return;const m=new Set(s.membri||[]);el.checked?m.add(el.value):m.delete(el.value);s.membri=[...m];save('squadre',s.id)}});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){if(b.tagName==='A')e.preventDefault();A[b.dataset.act](b,e)}});
 
-const VIEWS=['preventivi','capitolati','squadre','cantieri','contabilita','magazzino','listino','prezzi','materiali','impresa','utenti'];
+const VIEWS=['preventivi','capitolati','dipendenti','squadre','cantieri','contabilita','magazzino','listino','prezzi','materiali','impresa','utenti'];
 function route(){const h=location.hash.slice(1);const m=h.match(/^(preventivo|capitolato|sal|conto)-([a-z0-9]+)$/);if(m){kind=m[1];view={preventivo:'preventivi',capitolato:'capitolati',sal:'contabilita',conto:'contabilita'}[kind];sel=m[2]}else{kind='';view=VIEWS.includes(h)?h:'preventivi';sel=null}render();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 db=FDB;
