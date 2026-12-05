@@ -120,7 +120,7 @@ function render(){
  $('#logout').hidden=!ME;
  if(authState!=='ready'){app.innerHTML=authView();return}
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));
- $('#brand').textContent=imp().nome||'Gestionale cantieri';
+ $('#brand img').alt=imp().nome||'Gestionale cantieri';
  if(!loaded){app.innerHTML='<p class="empty">Caricamento archivio…</p>';return}
  app.innerHTML=({preventivi:vPrev,capitolati:vCap,squadre:vSq,cantieri:vCant,contabilita:vCont,magazzino:vMag,listino:vList,prezzi:vPrezzi,materiali:vMat,impresa:vImp,utenti:vUt}[view]||vPrev)();
 }
@@ -1139,7 +1139,8 @@ $('#logout').onclick=()=>AUTH.logout();
 
 /* ---------- documenti ---------- */
 const docShell=(t,b)=>`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>${esc(t)}</title><style>@page{size:A4;margin:16mm}body{font:10.5pt/1.5 Arial,Helvetica,sans-serif;color:#111;max-width:178mm;margin:12mm auto}h1{font-size:17pt;margin:0 0 3mm}h2{font-size:11.5pt;margin:6mm 0 1.5mm}table{width:100%;border-collapse:collapse;margin:3mm 0}th,td{border-bottom:1px solid #bbb;padding:1.8mm 1.5mm;vertical-align:top;text-align:left}th{font-size:9pt;background:#eef3ef}.n{text-align:right;white-space:nowrap}.hd{display:flex;justify-content:space-between;gap:10mm;border-bottom:2px solid #1f4a36;padding-bottom:4mm;margin-bottom:6mm;font-size:9.5pt}.t td{border:0;padding:1mm 1.5mm}.t .g td{font-weight:bold;font-size:12pt;border-top:2px solid #111}.firme{display:flex;gap:20mm;margin-top:16mm}.firme div{flex:1;border-top:1px solid #111;padding-top:2mm;font-size:9pt}p{margin:0 0 3mm;text-align:justify}.pb{page-break-before:always}</style></head><body>${b}</body></html>`;
-const impBlock=()=>{const i=imp();return `<div><b>${esc(i.nome)}</b><br>${esc(i.indirizzo)}${i.piva?'<br>P.IVA '+esc(i.piva):''}<br>${esc([i.tel,i.email].filter(Boolean).join(' · '))}</div>`};
+let LOGO='';fetch('img/logo.png').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const f=new FileReader();f.onload=()=>LOGO=f.result;f.readAsDataURL(b)}).catch(()=>{});
+const impBlock=()=>{const i=imp();return `<div>${LOGO?`<img src="${LOGO}" alt="" style="height:15mm;display:block;margin-bottom:2mm">`:''}<b>${esc(i.nome)}</b><br>${esc(i.indirizzo)}${i.piva?'<br>P.IVA '+esc(i.piva):''}<br>${esc([i.tel,i.email].filter(Boolean).join(' · '))}</div>`};
 function computo(p){const t=tot(p);return `<table><thead><tr><th>N.</th><th>Descrizione</th><th>U.M.</th><th class="n">Q.tà</th><th class="n">Prezzo un.</th><th class="n">Importo</th></tr></thead><tbody>${(p.righe||[]).map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.desc)}</td><td>${esc(r.um)}</td><td class="n">${nf.format(num(r.qta))}</td><td class="n">${E(r.prezzo)}</td><td class="n">${E(num(r.qta)*num(r.prezzo))}</td></tr>`).join('')}</tbody></table>
  <table class="t" style="width:60%;margin-left:40%"><tr><td>Totale lavori</td><td class="n">${E(t.lav)}</td></tr>${t.sc?`<tr><td>Sconto ${nf.format(num(p.sconto))}%</td><td class="n">− ${E(t.sc)}</td></tr>`:''}<tr><td>Oneri della sicurezza (non soggetti a ribasso)</td><td class="n">${E(t.on)}</td></tr><tr><td>Imponibile</td><td class="n">${E(t.im)}</td></tr><tr><td>IVA ${nf.format(num(p.iva))}%</td><td class="n">${E(t.iv)}</td></tr><tr class="g"><td>Totale</td><td class="n">${E(t.tot)}</td></tr></table>`}
 function prevDoc(p){return docShell('Preventivo '+p.numero,`<div class="hd">${impBlock()}<div style="text-align:right">Spett.le<br><b>${esc(p.cliente)}</b><br>${esc(p.indirizzo)}</div></div>
@@ -1245,7 +1246,7 @@ function setField(el){
  if(c==='listino'&&k==='costo'&&!(num(o.prezzo)>0)&&num(o.costo)>0){o.prezzo=r2(num(o.costo)*(1+ric()/100));const pi=app.querySelector(`input[data-c="listino"][data-id="${CSS.escape(id)}"][data-k="prezzo"]`);if(pi)pi.value=o.prezzo}
  if(c==='listino'){const m=document.getElementById('mgl-'+id);if(m)m.innerHTML=mgHtml(o.costo,o.prezzo)}
  if(c==='config'&&k==='ricaricoMat')matUpd();
- if(c==='config'&&k==='nome')$('#brand').textContent=el.value||'Gestionale cantieri';
+ if(c==='config'&&k==='nome')$('#brand img').alt=el.value||'Gestionale cantieri';
 }
 app.addEventListener('input',e=>{const el=e.target;
  if(el.matches('[data-q]')){const v=el.value.toLowerCase().trim();app.querySelectorAll('[data-t]').forEach(r=>r.hidden=!!v&&!r.dataset.t.includes(v));return}

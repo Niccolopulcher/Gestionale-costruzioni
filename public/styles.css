@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-
 h1,h2,.big,#brand{font-family:'Barlow Condensed',Barlow,sans-serif}
 header{background:var(--band);color:#fff;position:sticky;top:0;z-index:5}
 .top{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px max(4vw,16px) 4px;max-width:1240px;margin:auto}
-#brand{font-weight:700;font-size:22px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#brand{font-weight:700;font-size:22px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#brand img{display:block;height:38px;width:auto;max-width:100%}
 #stat{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.16);white-space:nowrap;flex:none}
 #stat.warn{background:#ffd8a8;color:#5c2b00}
 nav{display:flex;gap:2px;overflow-x:auto;padding:0 max(4vw,16px);max-width:1240px;margin:auto;scrollbar-width:none}
