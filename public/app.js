@@ -167,11 +167,11 @@ function edPrev(p){
  <div class="rh"><span>Descrizione</span><span>U.M.</span><span>Q.tà</span>${U()?'<span>Costo un.</span>':''}<span>Vendita un.</span><span>${U()?'Importo · margine':'Importo'}</span><span></span></div>
  ${(p.righe||[]).map(r=>{const rc=`${c} data-sub="righe" data-sid="${esc(r.id)}"`;const nb=(k,l)=>`<label class="m"><span>${l}</span><input ${rc} data-k="${k}" data-n="1" type="number" step="any" inputmode="decimal" value="${esc(r[k])}" aria-label="${l}"></label>`;return `<div class="riga">
  <div class="rdesc"><textarea ${rc} data-k="desc" rows="2" placeholder="Descrizione lavorazione" aria-label="Descrizione">${esc(r.desc)}</textarea>
- <div class="rtools">${r.mis?`<span class="chip">quantità dalle misure: ${esc((MISK[r.mis]||r.mis).toLowerCase())}</span>`:''}<input class="rlist ${num(r.prezzo)>0?'':'need'}" list="dl-listino" data-rlist="${esc(p.id)}" data-sid="${esc(r.id)}" placeholder="${num(r.prezzo)>0?'Cambia prezzo dal listino…':'Prezzo dal listino…'}" aria-label="Prezzo dal listino"></div></div>
+ <div class="rtools">${U()?`<button class="btn sm${openRA===r.id?' on':''}" data-act="raToggle" data-sid="${esc(r.id)}">${raHas(r)?'Analisi · costo '+E(raCost(r).tot):'+ Analisi'}</button>`:''}${r.mis?`<span class="chip">quantità dalle misure: ${esc((MISK[r.mis]||r.mis).toLowerCase())}</span>`:''}<input class="rlist ${num(r.prezzo)>0?'':'need'}" list="dl-listino" data-rlist="${esc(p.id)}" data-sid="${esc(r.id)}" placeholder="${num(r.prezzo)>0?'Cambia prezzo dal listino…':'Prezzo dal listino…'}" aria-label="Prezzo dal listino"></div></div>
  <label class="m"><span>U.M.</span><input ${rc} data-k="um" value="${esc(r.um)}" aria-label="Unità di misura"></label>
  ${nb('qta','Q.tà')}${U()?nb('costo','Costo un. €'):''}${nb('prezzo','Vendita un. €')}
  <div class="imp"><b class="num" id="imp-${esc(r.id)}">${E(num(r.qta)*num(r.prezzo))}</b><span id="mgr-${esc(r.id)}">${U()?mgHtml(r.costo,r.prezzo,num(r.qta)):''}</span></div>
- <button class="x" data-act="delRiga" data-id="${esc(p.id)}" data-sid="${esc(r.id)}" aria-label="Rimuovi voce">×</button></div>`}).join('')||'<p class="empty">Nessuna voce: aggiungila dal listino o scrivi una riga libera.</p>'}
+ <button class="x" data-act="delRiga" data-id="${esc(p.id)}" data-sid="${esc(r.id)}" aria-label="Rimuovi voce">×</button></div>${U()&&openRA===r.id?raHtml(p,r):''}`}).join('')||'<p class="empty">Nessuna voce: aggiungila dal listino o scrivi una riga libera.</p>'}
  <div class="add"><select data-addv="${esc(p.id)}" aria-label="Aggiungi voce dal listino"><option value="">Aggiungi voce dal listino…</option>${Object.keys(g).sort().map(k=>`<optgroup label="${esc(k)}">${g[k].map(v=>`<option value="${esc(v.id)}">${esc(v.desc)} — ${E(v.prezzo)}/${esc(v.um)}${U()&&num(v.costo)>0&&num(v.prezzo)>0?' · margine '+pct((num(v.prezzo)-num(v.costo))/num(v.prezzo)*100):''}</option>`).join('')}</optgroup>`).join('')}</select>
  <button class="btn" data-act="addRiga" data-id="${esc(p.id)}">+ Riga libera</button></div></section>
  ${quickHtml(p,g)}`;
@@ -219,7 +219,7 @@ function misRefresh(p){misApply(p);save('preventivi',p.id);const q=misCalc(p);co
 /* ---------- preventivo da modello ---------- */
 function daModello(mid){const M=MODELLI.find(m=>m.id===mid);if(!M)return null;const p=newPrevObj();p.oggetto=M.oggetto;p.note=[M.note,imp().condizioni].filter(Boolean).join('\n\n');
  p.mis={h:M.h,locali:M.locali.map(([n,b])=>({nome:n,bagno:!!b,l:'',w:'',porte:1,fin:b?0:1}))};
- p.righe=M.voci.map(([cod,desc,um,qta,mis,mat,ore,altro])=>{const costo=r2(mat+ore*costoOr()+altro);const r={id:uid(),desc:cod+' – '+desc,um,qta,costo,prezzo:r2(costo*(1+ric()/100))};if(mis)r.mis=mis;return r});
+ p.righe=M.voci.map(([cod,desc,um,qta,mis,mat,ore,altro])=>{const costo=r2(mat+ore*costoOr()+altro);const r={id:uid(),desc:cod+' – '+desc,um,qta,costo,prezzo:r2(costo*(1+ric()/100))};if(mis)r.mis=mis;const comp=[];if(mat)comp.push({t:'Materiale',d:'Materiali',um,q:1,p:mat});if(altro)comp.push({t:'Altro',d:'Noli, smaltimenti, altro',um,q:1,p:altro});r.an={ore,comp};return r});
  misApply(p);return p}
 
 /* ---------- importa computo metrico da Excel ---------- */
@@ -266,6 +266,40 @@ function anHtml(v){const a=v.an||{comp:[]},k=anCost(v),id=esc(v.id);
  <div class="antot" id="antot-${id}">${anTotHtml(v)}</div></div>`}
 function anTotHtml(v){const k=anCost(v);return `<span>Materiali ${E(k.mat)} · Manodopera ${E(k.man)} · Altro ${E(k.altro)}</span><b>Costo ${E(k.tot)}/${esc(v.um)} → vendita ${E(r2(k.tot*(1+ric()/100)))}</b><button class="btn pri" data-act="anApply" data-id="${esc(v.id)}">Usa come costo e prezzo</button>`}
 function anApply(v){const k=anCost(v);v.costo=k.tot;v.prezzo=r2(k.tot*(1+ric()/100));save('listino',v.id)}
+
+/* ---------- analisi delle voci del preventivo (solo ufficio: sta nei dati riservati) ---------- */
+let openRA=null;
+const RAT=['Materiale','Nolo','Esterni / subappalto','Smaltimento','Altro'];
+const raHas=r=>!!(r.an&&(num(r.an.ore)||(r.an.comp||[]).length));
+function raCost(r){const a=r.an||{};const man=num(a.ore)*costoOr();const by={};let comp=0;(a.comp||[]).forEach(c=>{const v=num(c.q)*num(c.p),t=c.t||'Altro';comp+=v;by[t]=(by[t]||0)+v});return{man,by,tot:r2(man+comp)}}
+const raPrezzo=(r,k)=>r.an&&r.an.nm?k.tot:r2(k.tot*(1+ric()/100));
+function raApply(r){const k=raCost(r);r.costo=k.tot;r.prezzo=raPrezzo(r,k)}
+const raDec=v=>v===undefined||v===null||v===''?'':esc(String(v).replace('.',','));
+function raHtml(p,r){const a=r.an||{},sid=esc(r.id),d=`data-pid="${esc(p.id)}" data-sid="${sid}"`,u=esc(r.um||'unità');
+ return `<div class="anbox ra"><div class="head"><h3>Analisi della voce <span class="mute">· importi per 1 ${u}</span></h3><button class="x" data-act="raToggle" data-sid="${sid}" aria-label="Chiudi analisi">×</button></div>
+ <div class="ang"><label class="f"><span>Ore di manodopera per ${u}</span><input type="text" inputmode="decimal" data-ra="ore" ${d} value="${raDec(a.ore)}" placeholder="0,00"></label>
+ <div class="f"><span>Costo orario (da Impresa)</span><b>${E(costoOr())}/h · ${E(num(a.ore)*costoOr())}</b></div>
+ <label class="chk" style="align-self:end"><input type="checkbox" data-ra="nm" ${d} ${a.nm?'checked':''}> Senza ricarico (costo riaddebitato)</label></div>
+ <div class="rac lh"><span>Tipo</span><span>Descrizione</span><span>U.M.</span><span>Q.tà per ${u}</span><span>Costo un. €</span><span style="text-align:right">Importo</span><span></span></div>
+ ${(a.comp||[]).map((c,i)=>`<div class="rac">
+ <label class="m"><span>Tipo</span><select data-rac="t" data-i="${i}" ${d} aria-label="Tipo">${RAT.map(t=>`<option${t===(c.t||'Altro')?' selected':''}>${t}</option>`).join('')}</select></label>
+ <label class="m"><span>Descrizione</span><input data-rac="d" data-i="${i}" ${d} value="${esc(c.d||'')}" placeholder="es. collante, nolo ponteggio…" aria-label="Descrizione"></label>
+ <label class="m"><span>U.M.</span><input data-rac="um" data-i="${i}" ${d} value="${esc(c.um||'')}" aria-label="Unità di misura"></label>
+ <label class="m"><span>Q.tà per ${u}</span><input type="text" inputmode="decimal" data-rac="q" data-i="${i}" ${d} value="${raDec(c.q)}" aria-label="Quantità"></label>
+ <label class="m"><span>Costo un. €</span><input type="text" inputmode="decimal" data-rac="p" data-i="${i}" ${d} value="${raDec(c.p)}" aria-label="Costo unitario"></label>
+ <b class="num" id="rai-${sid}-${i}">${E(num(c.q)*num(c.p))}</b>
+ <button class="x" data-act="raDel" ${d} data-i="${i}" aria-label="Togli riga">×</button></div>`).join('')}
+ <div class="add"><button class="btn" data-act="raAdd" ${d}>+ Materiale, nolo o altra spesa</button></div>
+ <label class="f"><span>Note dell’analisi</span><textarea data-ra="nota" ${d} rows="2" placeholder="fornitore, fattura, rese…">${esc(a.nota||'')}</textarea></label>
+ <div class="antot" id="ratot-${sid}">${raTotHtml(r)}</div></div>`}
+function raTotHtml(r){const k=raCost(r);return `<span>Manodopera ${E(k.man)}${Object.entries(k.by).map(([t,v])=>` · ${esc(t)} ${E(v)}`).join('')}</span><b>Costo ${E(k.tot)} → vendita ${E(raPrezzo(r,k))} /${esc(r.um||'u')}</b>`}
+function raRefresh(p,r){const q=k=>app.querySelector(`input[data-sid="${CSS.escape(r.id)}"][data-k="${k}"]`);const c=q('costo'),pr=q('prezzo');if(c)c.value=r.costo;if(pr)pr.value=r.prezzo;
+ const e=document.getElementById('imp-'+r.id);if(e)e.textContent=E(num(r.qta)*num(r.prezzo));const m=document.getElementById('mgr-'+r.id);if(m)m.innerHTML=mgHtml(r.costo,r.prezzo,num(r.qta));
+ const t=$('#tot');if(t)t.innerHTML=totHtml(p);const a=document.getElementById('ratot-'+r.id);if(a)a.innerHTML=raTotHtml(r);
+ const b=app.querySelector(`button[data-act="raToggle"][data-sid="${CSS.escape(r.id)}"].sm`);if(b)b.textContent='Analisi · costo '+E(raCost(r).tot)}
+const raRow=b=>{const p=C.preventivi[b.dataset.pid];const r=p&&(p.righe||[]).find(x=>x.id===b.dataset.sid);return r?[p,r]:[]};
+// analisi di una voce di listino trasformata in analisi di riga (materiali con nome e costo)
+function raFromListino(v){const a=v.an;if(!a)return null;const comp=(a.comp||[]).map(c=>{const m=C.listino[c.lid];return m?{t:'Materiale',d:m.desc,um:m.um,q:num(c.q),p:num(m.costo)}:null}).filter(Boolean);if(num(a.altro))comp.push({t:'Altro',d:'Noli, smaltimenti, altro',um:v.um,q:1,p:num(a.altro)});return num(a.ore)||comp.length?{ore:num(a.ore),comp}:null}
 
 /* ---------- calcolo materiali ---------- */
 const MAT=[
@@ -1226,6 +1260,9 @@ const A={
  misAdd(b){const p=P(b);p.mis=p.mis||{h:2.7,locali:[]};p.mis.locali.push({nome:'',bagno:false,l:'',w:'',porte:1,fin:1});save('preventivi',p.id);render();const r=app.querySelectorAll('.mis input[data-f="nome"]');r.length&&r[r.length-1].focus()},
  misDel(b){if(!arm(b))return;const p=P(b);p.mis.locali.splice(num(b.dataset.i),1);misApply(p);save('preventivi',p.id);render()},
  misUnlink(b){const p=P(b);const r=(p.righe||[]).find(x=>x.id===b.dataset.sid);if(r){delete r.mis;save('preventivi',p.id);render()}},
+ raToggle(b){openRA=openRA===b.dataset.sid?null:b.dataset.sid;render();if(openRA){const x=app.querySelector('.anbox.ra');if(x)x.scrollIntoView({block:'nearest',behavior:'smooth'})}},
+ raAdd(b){const [p,r]=raRow(b);if(!r)return;r.an=r.an||{comp:[]};(r.an.comp=r.an.comp||[]).push({t:'Materiale',d:'',um:'',q:1,p:0});save('preventivi',p.id);render();const x=app.querySelectorAll('.anbox.ra input[data-rac="d"]');x.length&&x[x.length-1].focus()},
+ raDel(b){const [p,r]=raRow(b);if(!r||!arm(b))return;r.an.comp.splice(num(b.dataset.i),1);raApply(r);save('preventivi',p.id);render()},
  anToggle(b){openAn=openAn===b.dataset.id?null:b.dataset.id;render()},
  anDel(b){const v=C.listino[b.dataset.id];v.an.comp.splice(num(b.dataset.i),1);save('listino',v.id);render()},
  anApply(b){const v=C.listino[b.dataset.id];anApply(v);render();toast('Costo e prezzo aggiornati dall’analisi')},
@@ -1259,6 +1296,10 @@ app.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.mish){const p=C.preventivi[el.dataset.mish];if(!p)return;p.mis=p.mis||{locali:[]};p.mis.h=num(el.value);misRefresh(p);return}
  if(el.dataset.an){const v=C.listino[el.dataset.an];if(!v)return;v.an=v.an||{comp:[]};v.an[el.dataset.f]=num(el.value);save('listino',v.id);const t=document.getElementById('antot-'+v.id);if(t)t.innerHTML=anTotHtml(v);return}
  if(el.dataset.anq){const v=C.listino[el.dataset.anq];if(!v)return;const c=v.an.comp[num(el.dataset.i)];if(c)c.q=num(el.value);save('listino',v.id);const t=document.getElementById('antot-'+v.id);if(t)t.innerHTML=anTotHtml(v);pending=true;return}
+ if(el.dataset.ra||el.dataset.rac){const [p,r]=raRow(el);if(!r)return;const a=r.an=r.an||{comp:[]};a.comp=a.comp||[];
+  if(el.dataset.ra){const f=el.dataset.ra;a[f]=f==='nota'?el.value:f==='nm'?el.checked:num(el.value)}
+  else{const c=a.comp[num(el.dataset.i)];if(!c)return;const f=el.dataset.rac;c[f]=f==='q'||f==='p'?num(el.value):el.value;const o=document.getElementById(`rai-${r.id}-${el.dataset.i}`);if(o)o.textContent=E(num(c.q)*num(c.p))}
+  if(el.dataset.ra!=='nota'&&el.dataset.rac!=='d'&&el.dataset.rac!=='um')raApply(r);save('preventivi',p.id);raRefresh(p,r);return}
  if(el.dataset.rlist!==undefined)return;
  if(el.dataset.av){const s=C.sal[el.dataset.sal];if(!s)return;(s.avanz=s.avanz||{})[el.dataset.av]=num(el.value);save('sal',s.id);salUpd(s,el.dataset.av);return}
  if(el.dataset.libit||el.dataset.mvf!==undefined||el.dataset.mzf!==undefined||el.dataset.pff!==undefined)return;
@@ -1275,12 +1316,12 @@ app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.mislink){const p=C.preventivi[el.dataset.mislink];const r=p&&(p.righe||[]).find(x=>x.id===el.value);if(r){r.mis=el.dataset.k;misApply(p);save('preventivi',p.id);render();toast('Riga collegata: la quantità segue le misure')}return}
  if(el.dataset.cme&&el.files&&el.files[0]){const p=C.preventivi[el.dataset.cme];if(p)importCME(p,el.files[0]);return}
  if(el.dataset.rlist!==undefined){const p=C.preventivi[el.dataset.rlist];const r=p&&(p.righe||[]).find(x=>x.id===el.dataset.sid);const v=L('listino').find(x=>lkey(x)===el.value);
-  if(r&&v){r.costo=num(v.costo);r.prezzo=num(v.prezzo);r.lid=v.id;if(!r.um)r.um=v.um;if(!String(r.desc||'').trim())r.desc=v.desc;save('preventivi',p.id);render();toast('Prezzo assegnato dal listino')}else if(el.value)toast('Scegli una voce dall’elenco');return}
+  if(r&&v){r.costo=num(v.costo);r.prezzo=num(v.prezzo);r.lid=v.id;if(U()){const a=raFromListino(v);if(a)r.an=a}if(!r.um)r.um=v.um;if(!String(r.desc||'').trim())r.desc=v.desc;save('preventivi',p.id);render();toast('Prezzo assegnato dal listino')}else if(el.value)toast('Scegli una voce dall’elenco');return}
  if(el.dataset.anadd){const v=C.listino[el.dataset.anadd];if(v&&el.value){v.an=v.an||{comp:[]};v.an.comp=v.an.comp||[];v.an.comp.push({lid:el.value,q:1});save('listino',v.id);render()}return}
  if(el.id==='impfile'&&el.files&&el.files[0]){el.files[0].text().then(t=>{impText=t;const ta=$('#imptxt');if(ta)ta.value=t;toast('File caricato: premi Importa')});return}
  if(el.dataset.k&&(el.tagName==='SELECT'||el.type==='checkbox')){setField(el);render();return}
  if(el.dataset.plan){const key=el.dataset.plan;if(el.value)C.plan[key]={data:el.dataset.d,squadra:el.dataset.s,cantiere:el.value};else delete C.plan[key];save('plan',key);render();return}
- if(el.dataset.addv&&el.value){const p=C.preventivi[el.dataset.addv],v=C.listino[el.value];if(p&&v){(p.righe=p.righe||[]).push({id:uid(),lid:v.id,desc:v.desc,um:v.um,qta:1,costo:num(v.costo),prezzo:num(v.prezzo)});save('preventivi',p.id);render();toast('Voce aggiunta: imposta la quantità')}return}
+ if(el.dataset.addv&&el.value){const p=C.preventivi[el.dataset.addv],v=C.listino[el.value];if(p&&v){{const r={id:uid(),lid:v.id,desc:v.desc,um:v.um,qta:1,costo:num(v.costo),prezzo:num(v.prezzo)};if(U()){const a=raFromListino(v);if(a)r.an=a}(p.righe=p.righe||[]).push(r)}save('preventivi',p.id);render();toast('Voce aggiunta: imposta la quantità')}return}
  if(el.dataset.mem){const s=C.squadre[el.dataset.mem];if(!s)return;const m=new Set(s.membri||[]);el.checked?m.add(el.value):m.delete(el.value);s.membri=[...m];save('squadre',s.id)}});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){if(b.tagName==='A')e.preventDefault();A[b.dataset.act](b,e)}});
 
