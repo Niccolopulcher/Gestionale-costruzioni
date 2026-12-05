@@ -230,3 +230,19 @@ body.out #stat{display:none}
 .orer.on{border-color:var(--acc,#a85c0f)}.orer .m>span{display:block;font-size:.75rem}
 .orer small{display:block}
 .oref{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+/* scadenze dipendenti */
+.chip.scad{background:light-dark(#ffe3e3,#4a1d1d);color:light-dark(#c92a2a,#ffa8a8)}
+.chip.pros{background:light-dark(#fff0d6,#4a3510);color:light-dark(#a65f00,#ffd08a)}
+.chip.okc{background:light-dark(#dcf2e3,#173a26);color:light-dark(#2b7a4b,#8fe0ad)}
+.lr.dp .dsc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px;margin-top:-4px}
+.lr.dp .dsc .chip{margin:0}
+.scbox{border:1px solid var(--line);border-radius:10px;padding:12px;margin:2px 0 12px;display:grid;gap:8px;background:var(--soft)}
+.scr{display:grid;grid-template-columns:minmax(0,1.6fr) 150px 150px 170px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.scr .m>span{display:none}.scr.lh{font-size:13px;color:var(--mute);font-weight:600}.scr .chip{margin:0}
+.scbox .acts{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.scl{display:grid;gap:6px}
+.scli{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 110px 190px;gap:10px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer}
+.scli.scad{border-left-color:#e03131}.scli.pros{border-left-color:#f08c00}.scli .chip{margin:0;justify-self:start}
+.nbad{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:#e03131;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;vertical-align:middle}
+@media(max-width:900px){.scr{grid-template-columns:repeat(2,minmax(0,1fr))}.scr .m>span{display:block;font-size:12px;color:var(--mute)}.scr.lh{display:none}.scr>.x{justify-self:end}.scr{border-bottom:1px solid var(--line);padding-bottom:8px}
+ .scli{grid-template-columns:minmax(0,1fr) auto}}

@@ -120,6 +120,7 @@ function render(){
  $('#logout').hidden=!ME;
  if(authState!=='ready'){app.innerHTML=authView();return}
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(view==='squadre'?'dipendenti':view)));
+ {const a=document.querySelector('nav a[href="#dipendenti"]');if(a){const n=loaded?scAlert():0;let bd=a.querySelector('.nbad');if(n){if(!bd){bd=document.createElement('span');bd.className='nbad';a.append(bd)}bd.textContent=n;a.title=n+' scadenze dei dipendenti scadute o entro 30 giorni'}else if(bd){bd.remove();a.title=''}}}
  $('#brand img').alt=imp().nome||'Gestionale cantieri';
  if(!loaded){app.innerHTML='<p class="empty">Caricamento archivio…</p>';return}
  {const i=C.config.impresa;if(U()&&i&&/Strada De ?Valle 9\b/i.test(i.indirizzo||'')){i.indirizzo=i.indirizzo.replace(/Strada De ?Valle 9\b/i,'Strada Giorgio Devalle 9');save('config','impresa')}}
@@ -953,7 +954,34 @@ function vSq(){
 
 /* ---------- dipendenti ---------- */
 const QUAL=['Operaio comune','Operaio qualificato','Operaio specializzato','Capo squadra','Apprendista','Impiegato'];
-let dipF='attivi';
+let dipF='attivi',openSc=null;
+/* ---------- scadenze dei dipendenti ---------- */
+// mesi di validità proposti (modificabili scrivendo la data di scadenza a mano)
+const SCT=[['Visita medica (idoneità)',12],['Formazione sicurezza lavoratori (aggiornamento)',60],['Preposto',24],['Primo soccorso',36],['Antincendio',60],['Lavori in quota e DPI anticaduta',60],['Montaggio ponteggi (PiMUS)',48],['Piattaforme elevabili (PLE)',60],['Macchine movimento terra',60],['Gru su autocarro',60],['Carrello elevatore',60],['Spazi confinati',60],['RLS',12],['Patente di guida',0],['Altro',0]];
+const scMesi=t=>(SCT.find(x=>x[0]===t)||[])[1]||0;
+const addMesi=(d,m)=>{const [y,mm,dd]=String(d).split('-').map(Number);if(!y)return '';const x=new Date(y,mm-1+m,dd);if(x.getDate()!==dd)x.setDate(0);return iso(x)};
+const ggA=d=>{if(!d)return null;const [y,m,g]=String(d).split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,g)-t)/864e5)};
+const scStato=d=>{const g=ggA(d);return g===null?'':g<0?'scad':g<=30?'pros':g<=60?'vic':'ok'};
+const scTxt=d=>{const g=ggA(d);return g===null?'senza data':g<0?`scaduta da ${-g} ${g===-1?'giorno':'giorni'}`:g===0?'scade oggi':`tra ${g} ${g===1?'giorno':'giorni'}`};
+function scAll(){const r=[];L('operai').filter(o=>o.attivo!==false).forEach(o=>(o.scad||[]).forEach(x=>{if(x.scade)r.push({o,x})}));return r.sort((a,b)=>a.x.scade.localeCompare(b.x.scade))}
+const scAlert=()=>scAll().filter(r=>{const g=ggA(r.x.scade);return g!==null&&g<=30}).length;
+function scChips(o){const l=(o.scad||[]).filter(x=>x.tipo||x.scade);if(!l.length)return '<span class="mute">nessuna scadenza inserita</span>';
+ const n={scad:0,pros:0};l.forEach(x=>{const st=scStato(x.scade);if(st in n)n[st]++});
+ return `${n.scad?`<span class="chip scad">${n.scad} scadut${n.scad===1?'a':'e'}</span>`:''}${n.pros?`<span class="chip pros">${n.pros} entro 30 giorni</span>`:''}${!n.scad&&!n.pros?`<span class="chip okc">${l.length} in regola</span>`:''}`}
+function scPanel(o){const c=`data-c="operai" data-id="${esc(o.id)}" data-sub="scad"`;const l=(o.scad||[]);
+ const tOpts=v=>[['','— tipo —'],...SCT.map(([a,m])=>[a,a+(m?` · ${m%12?m+' mesi':m/12===1?'1 anno':m/12+' anni'}`:'')]),...(v&&!SCT.some(x=>x[0]===v)?[[v,v]]:[])];
+ return `<div class="scbox"><div class="scr lh"><span>Tipo</span><span>Fatto il</span><span>Scade il</span><span>Stato</span><span>Note</span><span></span></div>
+ ${l.map(x=>{const cc=`${c} data-sid="${esc(x.id)}"`;const st=scStato(x.scade);return `<div class="scr">
+ <label class="m"><span>Tipo</span>${selx(cc,'tipo',x.tipo,tOpts(x.tipo))}</label>
+ <label class="m"><span>Fatto il</span>${inp(cc,'fatto',x.fatto,'date')}</label>
+ <label class="m"><span>Scade il</span>${inp(cc,'scade',x.scade,'date')}</label>
+ <div class="scst"><span class="chip ${st||'nd'}${st==='ok'||st==='vic'?' okc':''}">${scTxt(x.scade)}</span></div>
+ <label class="m"><span>Note</span>${inp(cc,'note',x.note,'text',0,'es. ente, attestato n.')}</label>
+ <button class="x" data-act="scDel" data-id="${esc(o.id)}" data-sid="${esc(x.id)}" aria-label="Togli scadenza">×</button></div>`}).join('')||'<p class="mute">Nessuna scadenza: aggiungi visita medica, corsi e patentini.</p>'}
+ <div class="acts"><button class="btn sm" data-act="scAdd" data-id="${esc(o.id)}">+ Aggiungi scadenza</button><span class="mute">Scegli il tipo e la data in cui è stato fatto: la scadenza si calcola da sola (puoi correggerla).</span></div></div>`}
+function scCard(){const r=scAll().filter(({x})=>ggA(x.scade)<=60);if(!L('operai').some(o=>(o.scad||[]).length)&&!r.length)return '';
+ return `<section class="card"><div class="head"><h2>Scadenze dei prossimi 60 giorni</h2><span class="mute">${r.length?`${r.filter(({x})=>ggA(x.scade)<0).length} scadute`:''}</span></div>
+ ${r.length?`<div class="scl">${r.map(({o,x})=>`<button class="scli ${scStato(x.scade)}" data-act="scOpen" data-id="${esc(o.id)}"><b>${esc(o.nome||'senza nome')}</b><span>${esc(x.tipo||'Scadenza')}</span><span>${fmtD(x.scade)}</span><span class="chip ${scStato(x.scade)}${scStato(x.scade)==='vic'?' okc':''}">${scTxt(x.scade)}</span></button>`).join('')}</div>`:'<p class="mute">Nessuna scadenza nei prossimi 60 giorni: tutto in regola.</p>'}</section>`}
 const subTabs=v=>`<div class="subtabs" role="tablist"><a href="#dipendenti" role="tab" class="${v==='dipendenti'?'on':''}">Dipendenti</a><a href="#squadre" role="tab" class="${v==='squadre'?'on':''}">Squadre e programma</a></div>`;
 const squadOf=id=>L('squadre').filter(s=>(s.membri||[]).includes(id));
 function vDip(){
@@ -966,6 +994,7 @@ function vDip(){
  <div class="kpis"><div><span>Dipendenti attivi</span><b>${att.length}</b><small>${all.length-att.length?`${all.length-att.length} non più attivi`:'tutto il personale in forza'}</small></div>
  <div><span>Non assegnati a una squadra</span><b class="${free.length?'neg':''}">${free.length}</b><small>${free.length?esc(free.slice(0,3).map(o=>o.nome||'senza nome').join(', '))+(free.length>3?'…':''):'tutti in una squadra'}</small></div>
  ${U()?`<div><span>Costo orario medio</span><b>${conCosto.length?E(media)+'/h':'—'}</b><small>${att.length-conCosto.length?`${att.length-conCosto.length} senza costo inserito`:'su tutti i dipendenti attivi'}</small></div>`:`<div><span>Squadre</span><b>${sq.length}</b><small><a href="#squadre">vai alle squadre</a></small></div>`}</div>
+ ${scCard()}
  <div class="sortr"><input class="search" type="search" data-q placeholder="Cerca per nome o qualifica" aria-label="Cerca dipendenti"><select data-dipf aria-label="Mostra"><option value="attivi" ${dipF==='attivi'?'selected':''}>Solo attivi</option><option value="tutti" ${dipF==='tutti'?'selected':''}>Tutti, anche non più attivi</option></select></div>
  <section class="card"><div class="lr dp lh"><span>Nome e cognome</span><span>Qualifica</span><span>Telefono</span>${U()?'<span>Costo €/h</span>':''}<span>Squadra</span><span>Attivo</span><span></span></div>
  ${vis.map(o=>{const c=`data-c="operai" data-id="${esc(o.id)}"`;const mine=squadOf(o.id);return `<div class="lr dp${o.attivo===false?' off':''}" data-t="${esc(((o.nome||'')+' '+(o.qualifica||'')).toLowerCase())}">
@@ -975,7 +1004,7 @@ function vDip(){
  ${U()?`<label class="m"><span>Costo €/h</span>${inp(c,'costo',o.costo,'number',1,'€/ora')}</label>`:''}
  <label class="m"><span>Squadra</span><select data-dsq="${esc(o.id)}" aria-label="Squadra"><option value="">— nessuna —</option>${sq.map(x=>`<option value="${esc(x.id)}" ${mine[0]&&mine[0].id===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}${mine.length>1?`<option disabled>(anche in: ${esc(mine.slice(1).map(x=>x.nome).join(', '))})</option>`:''}</select></label>
  <label class="m chkc"><span>Attivo</span><input type="checkbox" ${c} data-k="attivo" ${o.attivo!==false?'checked':''} aria-label="Attivo"></label>
- ${delBtn('operai',o.id)}</div>`}).join('')||'<p class="empty">Nessun dipendente: aggiungili con “Nuovo dipendente”.</p>'}</section>
+ ${delBtn('operai',o.id)}<div class="dsc"><span class="mute">Scadenze:</span> ${scChips(o)} <button class="lnk" data-act="scOpen" data-id="${esc(o.id)}">${openSc===o.id?'chiudi':'gestisci'}</button></div></div>${openSc===o.id?scPanel(o):''}`}).join('')||'<p class="empty">Nessun dipendente: aggiungili con “Nuovo dipendente”.</p>'}</section>
  <p class="mute">Poi apri <a href="#squadre">Squadre e programma</a> per formare le squadre e mandarle nei cantieri. Chi non è più attivo resta in archivio ma non compare nelle squadre.</p>`;
 }
 
@@ -1285,6 +1314,9 @@ const A={
   s.avanz=s.avanz||{};(p.righe||[]).forEach(r=>s.avanz[r.id]=r2(num(r.qta)*v/100));save('sal',s.id);render();toast('Tutte le voci al '+pct(v))},
  dlSal(b){const s=C.sal[b.dataset.id];if(s&&salCalc(s))download('SAL-'+fname(s.numero+'-'+(C.preventivi[s.prev].cliente||''))+'.html',salDoc(s))},
  copySal(b){const s=C.sal[b.dataset.id];if(s&&salCalc(s))copy(salText(s))},
+ scOpen(b){const id=b.dataset.id;const was=openSc===id;openSc=was?null:id;if(!was&&C.operai[id]&&C.operai[id].attivo===false)dipF='tutti';if(view!=='dipendenti'){location.hash='dipendenti'}render();if(!was){const r=app.querySelector('.scbox');r&&r.scrollIntoView({block:'center'})}},
+ scAdd(b){const o=C.operai[b.dataset.id];if(!o)return;(o.scad=o.scad||[]).push({id:uid(),tipo:'',fatto:'',scade:'',note:''});save('operai',o.id);openSc=o.id;render()},
+ scDel(b){const o=C.operai[b.dataset.id];if(!o)return;o.scad=(o.scad||[]).filter(x=>x.id!==b.dataset.sid);save('operai',o.id);render()},
  oreOpen(b){const k=C.cantieri[b.dataset.id];if(!k)return;oreOpen(k);render()},
  oreClose(){oreK=null;render()},
  oreSq(b){const s=C.squadre[b.dataset.id];(s&&s.membri||[]).forEach(id=>{const o=C.operai[id];if(o&&o.attivo!==false&&!(id in oreSel))oreSel[id]=8});render()},
@@ -1336,7 +1368,10 @@ const A={
 function setField(el){
  const {c,id,k,sub,sid}=el.dataset;let o=c==='config'?(C.config.impresa=C.config.impresa||{}):C[c]&&C[c][id];if(!o)return;
  if(sub){o=(o[sub]||[]).find(x=>x.id===sid);if(!o)return}
- o[k]=el.type==='checkbox'?el.checked:el.dataset.n?num(el.value):el.value;save(c,id);
+ o[k]=el.type==='checkbox'?el.checked:el.dataset.n?num(el.value):el.value;
+ if(sub==='scad'&&(k==='fatto'||k==='tipo')&&o.fatto&&scMesi(o.tipo)){o.scade=addMesi(o.fatto,scMesi(o.tipo));const si=app.querySelector(`input[data-sid="${CSS.escape(sid)}"][data-k="scade"]`);if(si)si.value=o.scade}
+ if(sub==='scad'&&(k==='fatto'||k==='scade'||k==='tipo')){const ch=el.closest('.scr')&&el.closest('.scr').querySelector('.chip');if(ch){const st=scStato(o.scade);ch.className='chip '+(st||'nd')+(st==='ok'||st==='vic'?' okc':'');ch.textContent=scTxt(o.scade)}pending=true}
+ save(c,id);
  if(c==='sal'&&kind==='sal'){const t=$('#tot');if(t)t.innerHTML=salAside(o)}
  if(c==='movimenti'&&(k==='ore'||k==='dip'||k==='tipo')&&o.tipo==='manodopera'&&o.dip){const d=C.operai[o.dip];o.importo=r2(num(o.ore)*num(d&&d.costo));save(c,id);const ii=app.querySelector(`input[data-c="movimenti"][data-id="${CSS.escape(id)}"][data-k="importo"]`);if(ii)ii.value=o.importo}
  if(c==='movimenti'){const e=$('#csum'),k=C.cantieri[o.cantiere];if(e&&k)e.innerHTML=contoSum(k)}
