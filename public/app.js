@@ -119,7 +119,7 @@ function render(){
  document.body.classList.toggle('out',authState!=='ready');document.body.classList.toggle('capo',ROLE==='capo');
  $('#logout').hidden=!ME;
  if(authState!=='ready'){app.innerHTML=authView();return}
- document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(view==='squadre'?'dipendenti':view)));
  $('#brand img').alt=imp().nome||'Gestionale cantieri';
  if(!loaded){app.innerHTML='<p class="empty">Caricamento archivio…</p>';return}
  {const i=C.config.impresa;if(U()&&i&&/Strada De ?Valle 9\b/i.test(i.indirizzo||'')){i.indirizzo=i.indirizzo.replace(/Strada De ?Valle 9\b/i,'Strada Giorgio Devalle 9');save('config','impresa')}}
@@ -937,7 +937,7 @@ function vSq(){
  const cell=(d,s)=>{const key=iso(d)+'_'+s.id,v=(C.plan[key]||{}).cantiere||'',k=C.cantieri[v];
   return `<td><select data-plan="${esc(key)}" data-d="${iso(d)}" data-s="${esc(s.id)}" class="${k?'set':''}" style="${k?'--c:'+col(k):''}" aria-label="${esc(s.nome)} ${GG[days.indexOf(d)]} ${fmtD(iso(d))}"><option value="">—</option>${act.map(x=>`<option value="${esc(x.id)}" ${x.id===v?'selected':''}>${esc(x.nome)}</option>`).join('')}${k&&k.stato==='chiuso'?`<option value="${esc(v)}" selected>${esc(k.nome)}</option>`:''}</select></td>`};
  const ops=L('operai').sort(byName);
- return `<div class="head"><h1>Squadre e programma</h1><div class="wk"><button class="btn" data-act="wk" data-d="-7" aria-label="Settimana precedente">‹</button><b>${fmtD(iso(days[0]))} – ${fmtD(iso(days[5]))}</b><button class="btn" data-act="wk" data-d="7" aria-label="Settimana successiva">›</button><button class="btn" data-act="wk" data-d="0">Oggi</button></div></div>
+ return `${subTabs('squadre')}<div class="head"><h1>Squadre e programma</h1><div class="wk"><button class="btn" data-act="wk" data-d="-7" aria-label="Settimana precedente">‹</button><b>${fmtD(iso(days[0]))} – ${fmtD(iso(days[5]))}</b><button class="btn" data-act="wk" data-d="7" aria-label="Settimana successiva">›</button><button class="btn" data-act="wk" data-d="0">Oggi</button></div></div>
  <section class="card">${sq.length?`<div class="scroll"><table class="board"><thead><tr><th>Squadra</th>${days.map((d,i)=>`<th class="${iso(d)===today?'today':''}">${GG[i]} ${d.getDate()}</th>`).join('')}</tr></thead><tbody>
  ${sq.map(s=>{const cc=crewCost(s.id);const capo=C.operai[s.capo];return `<tr><td class="sqn"><b>${esc(s.nome)}</b><small>${cc.n} persone${capo?' · '+esc(capo.nome):''}</small></td>${days.map(d=>cell(d,s)).join('')}</tr>`}).join('')}</tbody></table></div>`:'<p class="empty">Crea una squadra qui sotto per iniziare a programmare.</p>'}
  ${act.length?'':'<p class="mute">Nessun cantiere attivo: aggiungilo nella sezione Cantieri.</p>'}</section>
@@ -954,6 +954,7 @@ function vSq(){
 /* ---------- dipendenti ---------- */
 const QUAL=['Operaio comune','Operaio qualificato','Operaio specializzato','Capo squadra','Apprendista','Impiegato'];
 let dipF='attivi';
+const subTabs=v=>`<div class="subtabs" role="tablist"><a href="#dipendenti" role="tab" class="${v==='dipendenti'?'on':''}">Dipendenti</a><a href="#squadre" role="tab" class="${v==='squadre'?'on':''}">Squadre e programma</a></div>`;
 const squadOf=id=>L('squadre').filter(s=>(s.membri||[]).includes(id));
 function vDip(){
  const all=L('operai').sort(byName),sq=L('squadre').sort(byName);
@@ -961,7 +962,7 @@ function vDip(){
  const free=att.filter(o=>!squadOf(o.id).length);
  const conCosto=att.filter(o=>num(o.costo)>0),media=conCosto.length?conCosto.reduce((s,o)=>s+num(o.costo),0)/conCosto.length:0;
  const qOpts=v=>[['','— qualifica —'],...QUAL.map(q=>[q,q]),...(v&&!QUAL.includes(v)?[[v,v]]:[])];
- return `<div class="head"><h1>Dipendenti</h1><button class="btn pri" data-act="newOp">+ Nuovo dipendente</button></div>
+ return `${subTabs('dipendenti')}<div class="head"><h1>Dipendenti</h1><button class="btn pri" data-act="newOp">+ Nuovo dipendente</button></div>
  <div class="kpis"><div><span>Dipendenti attivi</span><b>${att.length}</b><small>${all.length-att.length?`${all.length-att.length} non più attivi`:'tutto il personale in forza'}</small></div>
  <div><span>Non assegnati a una squadra</span><b class="${free.length?'neg':''}">${free.length}</b><small>${free.length?esc(free.slice(0,3).map(o=>o.nome||'senza nome').join(', '))+(free.length>3?'…':''):'tutti in una squadra'}</small></div>
  ${U()?`<div><span>Costo orario medio</span><b>${conCosto.length?E(media)+'/h':'—'}</b><small>${att.length-conCosto.length?`${att.length-conCosto.length} senza costo inserito`:'su tutti i dipendenti attivi'}</small></div>`:`<div><span>Squadre</span><b>${sq.length}</b><small><a href="#squadre">vai alle squadre</a></small></div>`}</div>
@@ -975,7 +976,7 @@ function vDip(){
  <label class="m"><span>Squadra</span><select data-dsq="${esc(o.id)}" aria-label="Squadra"><option value="">— nessuna —</option>${sq.map(x=>`<option value="${esc(x.id)}" ${mine[0]&&mine[0].id===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}${mine.length>1?`<option disabled>(anche in: ${esc(mine.slice(1).map(x=>x.nome).join(', '))})</option>`:''}</select></label>
  <label class="m chkc"><span>Attivo</span><input type="checkbox" ${c} data-k="attivo" ${o.attivo!==false?'checked':''} aria-label="Attivo"></label>
  ${delBtn('operai',o.id)}</div>`}).join('')||'<p class="empty">Nessun dipendente: aggiungili con “Nuovo dipendente”.</p>'}</section>
- <p class="mute">Poi vai su <a href="#squadre">Squadre</a> per formare le squadre e mandarle nei cantieri. Chi non è più attivo resta in archivio ma non compare nelle squadre.</p>`;
+ <p class="mute">Poi apri <a href="#squadre">Squadre e programma</a> per formare le squadre e mandarle nei cantieri. Chi non è più attivo resta in archivio ma non compare nelle squadre.</p>`;
 }
 
 /* ---------- cantieri ---------- */
