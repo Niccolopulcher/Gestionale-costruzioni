@@ -24,7 +24,7 @@ const SCANT={attivo:'Attivo',sospeso:'Sospeso',chiuso:'Chiuso'};
 const COLS=['listino','preventivi','capitolati','cantieri','operai','squadre','plan','sal','movimenti','magazzino','prezzi'];
 const SOLO_UFF=['movimenti','prezzi'];
 const TIPI={materiali:'Materiali',manodopera:'Manodopera',noli:'Noli e mezzi',subappalti:'Subappalti',spese:'Spese varie',incasso:'Incasso'};
-const TCOL={materiali:'#1f6feb',manodopera:'#e8590c',programma:'#f08c00',noli:'#ae3ec9',subappalti:'#0c8599',spese:'#868e96'};
+const TCOL={subsal:'#0b7285',materiali:'#1f6feb',manodopera:'#e8590c',programma:'#f08c00',noli:'#ae3ec9',subappalti:'#0c8599',spese:'#868e96'};
 const SSAL={emesso:'Emesso',fatturato:'Fatturato',pagato:'Pagato'};
 // condizioni di pagamento dei SAL: rate in quota del SAL e giorni dalla data fattura
 const PAG={vista:{l:'Pagamento immediato (vista fattura)',r:[[1,0]]},meta60:{l:'Metà vista fattura, metà a 60 giorni',r:[[.5,0],[.5,60]]},g30:{l:'A 30 giorni data fattura',r:[[1,30]]},g60:{l:'A 60 giorni data fattura',r:[[1,60]]}};
@@ -1046,11 +1046,11 @@ function contoCalc(k){const today=iso(new Date());const ps=L('preventivi').filte
  ps.forEach(p=>{const t=tot(p);contratto+=t.im;costoPrev+=t.cost;const sl=salList(p.id);if(sl.length){maturato+=salCalc(sl[sl.length-1]).cum}
   sl.forEach(s=>{const c=salCalc(s);salRate(s,c).forEach(r=>{if(r.ok)salPag+=r.imp;else{salDa+=r.imp;if(s.stato!=='emesso'&&r.scad&&r.scad<today)salScad+=r.imp}});if(s.stato!=='emesso')salFatt+=c.imp});
   const cap=capOf(p.id);const a=cap?t.im*num(cap.anticipo)/100:0;if(p.antInc)antInc+=a;else antDa+=a});
- const mov=L('movimenti').filter(m=>m.cantiere===k.id);const cst=mov.filter(m=>m.tipo!=='incasso');const byT={};
+ const mov=L('movimenti').filter(m=>m.cantiere===k.id&&!m.sub);const cst=mov.filter(m=>m.tipo!=='incasso');const byT={};
  cst.forEach(m=>byT[m.tipo]=(byT[m.tipo]||0)+num(m.importo));
  const oreGg=new Set(mov.filter(m=>m.tipo==='manodopera'&&m.dip).flatMap(movDays));const pl=L('plan').filter(e=>e.cantiere===k.id&&e.data<=today&&C.squadre[e.squadra]&&!oreGg.has(e.data));const manoProg=k.noProg?0:pl.reduce((s,e)=>s+crewCost(e.squadra).eur,0);if(manoProg)byT.programma=manoProg;
- const costi=Object.values(byT).reduce((a,b)=>a+b,0);const altriInc=mov.filter(m=>m.tipo==='incasso').reduce((s,m)=>s+num(m.importo),0);
- return{nsal:L('sal').filter(s=>ps.some(p=>p.id===s.prev)).length,ps,contratto,costoPrev,maturato,avz:contratto?maturato/contratto:0,salDa,salFatt,salPag,antDa,antInc,incassato:salPag+antInc+altriInc,daInc:salDa+antDa,salScad,costi,byT,debiti:cst.filter(m=>!m.pagato).reduce((s,m)=>s+num(m.importo),0),manoProg,giorn:pl.length,mg:maturato-costi,mgPrev:contratto-costoPrev,mov}}
+ const SB=subCalcK(k.id);if(SB.mat)byT.subsal=SB.mat;const costi=Object.values(byT).reduce((a,b)=>a+b,0);const altriInc=mov.filter(m=>m.tipo==='incasso').reduce((s,m)=>s+num(m.importo),0);
+ return{nsal:L('sal').filter(s=>ps.some(p=>p.id===s.prev)).length,ps,contratto,costoPrev,maturato,avz:contratto?maturato/contratto:0,salDa,salFatt,salPag,antDa,antInc,incassato:salPag+antInc+altriInc,daInc:salDa+antDa,salScad,costi,byT,debiti:cst.filter(m=>!m.pagato).reduce((s,m)=>s+num(m.importo),0)+SB.daPag,subScad:SB.scad,sb:SB,manoProg,giorn:pl.length,mg:maturato-costi,mgPrev:contratto-costoPrev,mov}}
 function contoSum(k){const x=contoCalc(k);const cp=x.costoPrev?x.costi/x.costoPrev:0;const mx=Math.max(1,...Object.values(x.byT));
  return `${x.nsal&&x.costoPrev&&cp>x.avz+.1?`<div class="warnbox"><b>I costi corrono più dei lavori.</b> Hai speso il ${pct(cp*100)} dei costi previsti ma hai eseguito il ${pct(x.avz*100)} dei lavori: controlla sprechi, extra non contabilizzati o un SAL da aggiornare.</div>`:''}
  <div class="kpis k4"><div><span>Contratto</span><b>${E(x.contratto)}</b><small>${x.ps.length===1?'1 preventivo accettato':x.ps.length+' preventivi accettati'} · imponibile</small></div>
@@ -1058,8 +1058,8 @@ function contoSum(k){const x=contoCalc(k);const cp=x.costoPrev?x.costi/x.costoPr
  <div><span>Incassato</span><b>${E(x.incassato)}</b><small>da incassare ${E(x.daInc)}${x.salScad?` · <span class="neg">scaduti ${E(x.salScad)}</span>`:''}</small></div>
  <div><span>Margine ad oggi</span><b class="${cls(x.mg)}">${E(x.mg)}</b><small>previsto a fine lavori ${E(x.mgPrev)}</small></div></div>
  <section class="card"><div class="head"><h2>Costi sostenuti</h2><b class="num">${E(x.costi)}</b></div>
- <div class="sum">${Object.entries(x.byT).sort((a,b)=>b[1]-a[1]).map(([t,v])=>`<div class="bar" style="--c:${TCOL[t]||'#868e96'}"><span><span class="dot"></span>${t==='programma'?`Manodopera da programma squadre (${x.giorn} ${x.giorn===1?'giornata':'giornate'}, stima)`:esc(TIPI[t]||t)}</span><b class="num">${E(v)}</b><i><em style="width:${(v/mx*100).toFixed(1)}%"></em></i></div>`).join('')||'<p class="empty">Nessun costo registrato.</p>'}</div>
- <div class="stats"><div><span>Costi previsti nei preventivi</span><b>${E(x.costoPrev)}</b></div><div><span>Speso sul previsto</span><b>${x.costoPrev?pct(cp*100):'—'}</b></div><div><span>Da pagare ai fornitori</span><b class="${x.debiti?'neg':''}">${E(x.debiti)}</b></div><div><span>Cassa del cantiere (incassi − costi pagati)</span><b>${E(x.incassato-(x.costi-x.debiti))}</b></div></div></section>`}
+ <div class="sum">${Object.entries(x.byT).sort((a,b)=>b[1]-a[1]).map(([t,v])=>`<div class="bar" style="--c:${TCOL[t]||'#868e96'}"><span><span class="dot"></span>${t==='subsal'?'Subappalti (lavori eseguiti dai SAL dei subappaltatori)':t==='programma'?`Manodopera da programma squadre (${x.giorn} ${x.giorn===1?'giornata':'giornate'}, stima)`:esc(TIPI[t]||t)}</span><b class="num">${E(v)}</b><i><em style="width:${(v/mx*100).toFixed(1)}%"></em></i></div>`).join('')||'<p class="empty">Nessun costo registrato.</p>'}</div>
+ <div class="stats"><div><span>Costi previsti nei preventivi</span><b>${E(x.costoPrev)}</b></div><div><span>Speso sul previsto</span><b>${x.costoPrev?pct(cp*100):'—'}</b></div><div><span>Da pagare a fornitori e subappaltatori</span><b class="${x.debiti?'neg':''}">${E(x.debiti)}</b>${x.subScad?`<small class="neg" style="display:block">rate di subappalto scadute ${E(x.subScad)}</small>`:''}</div><div><span>Cassa del cantiere (incassi − costi pagati)</span><b>${E(x.incassato-(x.costi-x.debiti))}</b></div></div></section>`}
 /* ---------- ore dei dipendenti sul cantiere ---------- */
 let oreK=null,oreD='',oreSel={},oreM='giorno',oreA='',oreFer=true;
 // giorni coperti: un giorno solo, oppure un periodo (di base solo lunedì-venerdì)
@@ -1072,7 +1072,7 @@ function oreOpen(k){oreK=k.id;oreD=iso(new Date());oreA=oreD;oreSel={};oreFromPl
 function oreFromPlan(k){const ds=new Set(oreDays());L('plan').filter(e=>e.cantiere===k.id&&ds.has(e.data)).forEach(e=>{const s=C.squadre[e.squadra];(s&&s.membri||[]).forEach(id=>{const o=C.operai[id];if(o&&o.attivo!==false&&!(id in oreSel))oreSel[id]=8})})}
 function oreTot(){const n=oreDays().length;return Object.entries(oreSel).reduce((a,[id,h])=>{const o=C.operai[id];a.h+=num(h)*n;a.e+=num(h)*n*num(o&&o.costo);return a},{h:0,e:0})}
 function oreTotTxt(){const t=oreTot(),n=Object.keys(oreSel).length;const g=oreDays().length;return n?`${n} ${n===1?'dipendente':'dipendenti'}${oreM==='periodo'?` × ${g} ${g===1?'giorno':'giorni'}`:''} · ${nf.format(t.h)} ore · <b>${E(t.e)}</b>`:'Nessun dipendente scelto'}
-function oreHtml(k){const a=L('operai').filter(o=>o.attivo!==false).sort(byName),sq=L('squadre').sort(byName);const ds=new Set(oreDays()),g=ds.size;const reg=new Set(L('movimenti').filter(m=>m.cantiere===k.id&&m.tipo==='manodopera'&&m.dip&&movDays(m).some(d=>ds.has(d))).map(m=>m.dip));
+function oreHtml(k){const a=L('operai').filter(o=>o.attivo!==false).sort(byName),sq=L('squadre').sort(byName);const ds=new Set(oreDays()),g=ds.size;const reg=new Set(L('movimenti').filter(m=>m.cantiere===k.id&&!m.sub&&m.tipo==='manodopera'&&m.dip&&movDays(m).some(d=>ds.has(d))).map(m=>m.dip));
  return `<div class="orebox"><div class="oreh"><div class="subtabs" role="tablist" style="margin:0"><a href="#" role="tab" data-act="oreMode" data-m="giorno" class="${oreM==='giorno'?'on':''}">Un giorno</a><a href="#" role="tab" data-act="oreMode" data-m="periodo" class="${oreM==='periodo'?'on':''}">Periodo</a></div>
  <label class="f"><span>${oreM==='periodo'?'Dal':'Giorno'}</span><input type="date" data-od value="${esc(oreD)}"></label>
  ${oreM==='periodo'?`<label class="f"><span>Al</span><input type="date" data-oa value="${esc(oreA)}"></label><label class="cbl"><input class="cb" type="checkbox" data-ofer ${oreFer?'checked':''}> Solo da lunedì a venerdì</label><span class="mute">${g} ${g===1?'giorno lavorativo':'giorni lavorativi'}</span>`:''}
@@ -1080,6 +1080,45 @@ function oreHtml(k){const a=L('operai').filter(o=>o.attivo!==false).sort(byName)
  <div class="orel">${a.map(o=>{const on=o.id in oreSel;return `<div class="orer${on?' on':''}"><label class="cbl"><input class="cb" type="checkbox" data-oc="${esc(o.id)}" ${on?'checked':''}> <span><b>${esc(dipName(o))}</b><small class="mute"> ${esc(o.qualifica||'')}${num(o.costo)>0?' · '+E(o.costo)+'/h':' · <span class="neg">costo orario mancante</span>'}${reg.has(o.id)?` · <span class="neg">ore già registrate ${oreM==='periodo'?'in questo periodo':'in questo giorno'}</span>`:''}</small></span></label>
  <label class="m oreh2"><span>${oreM==='periodo'?'Ore al giorno':'Ore'}</span><input type="text" inputmode="decimal" data-oo="${esc(o.id)}" value="${on?esc(String(oreSel[o.id]).replace('.',',')):''}" placeholder="8" ${on?'':'disabled'}></label></div>`}).join('')||'<p class="empty">Nessun dipendente attivo: aggiungili in Dipendenti e squadre.</p>'}</div>
  <div class="oref"><span id="oretot">${oreTotTxt()}</span><div class="acts"><button class="btn" data-act="oreClose">Annulla</button><button class="btn pri" data-act="oreSave" data-id="${esc(k.id)}">Registra le ore</button></div></div></div>`}
+/* ---------- subappalti: contratti con i subappaltatori e loro SAL (da pagare) ---------- */
+// stanno nella raccolta "movimenti" (solo ufficio) con sub:'contratto' oppure sub:'sal'
+const subCon=kid=>L('movimenti').filter(m=>m.sub==='contratto'&&m.cantiere===kid).sort((a,b)=>String(a.creato||a.id).localeCompare(String(b.creato||b.id)));
+const subSals=cid=>L('movimenti').filter(m=>m.sub==='sal'&&m.contratto===cid).sort((a,b)=>num(a.numero)-num(b.numero));
+function subSalCalc(s){const c=C.movimenti[s.contratto];if(!c)return null;const l=subSals(c.id);const i=l.findIndex(x=>x.id===s.id);const pr=i>0?l[i-1]:null;
+ const lav=num(s.cum),rit=s.finale?0:r2(lav*num(c.ritenuta)/100),net=r2(lav-rit),prevNet=pr?subSalCalc(pr).net:0,imp=r2(net-prevNet),iv=c.rc===false?r2(imp*num(c.iva||22)/100):0;
+ return{c,lav,rit,net,prevNet,imp,iv,totale:r2(imp+iv),perc:num(c.importo)?lav/num(c.importo):0}}
+function subRate(s,k){k=k||subSalCalc(s);const t=PAG[k.c.pagamento]||PAG.vista;const base=s.dataFatt||s.data;const inc=Array.isArray(s.inc)?s.inc:[];
+ return t.r.map(([q,g],i)=>({i,q,g,scad:addGg(base,g),imp:r2(k.imp*q),tot:r2(k.totale*q),ok:!!inc[i]}))}
+function subCalcK(kid){const t=iso(new Date());let mat=0,daPag=0,scad=0,pag=0,con=0;subCon(kid).forEach(c=>{con+=num(c.importo);const l=subSals(c.id);if(l.length)mat+=num(l[l.length-1].cum);
+ l.forEach(s=>subRate(s).forEach(r=>{if(r.ok)pag+=r.imp;else{daPag+=r.imp;if(r.scad<t)scad+=r.imp}}))});return{mat,daPag,scad,pag,con}}
+const subCalcTxt=z=>`Lavori ${E(z.lav)}${z.rit?` − ritenuta ${E(z.rit)}`:''}${z.prevNet?` − SAL precedenti ${E(z.prevNet)}`:''} = <b>da pagare ${E(z.imp)}</b>${z.iv?` + IVA ${E(z.iv)} = ${E(z.totale)}`:''}`;
+function subLive(s){const z=subSalCalc(s);const e=document.getElementById('subcalc-'+s.id);if(e&&z)e.innerHTML=subCalcTxt(z);const k=C.cantieri[s.cantiere];const cs=$('#csum');if(cs&&k)cs.innerHTML=contoSum(k)}
+function subSection(k){const cs=subCon(k.id);const T=subCalcK(k.id);const forn=[...new Set([...L('prezzi').map(p=>p.fornitore),...L('movimenti').map(m=>m.fornitore)].filter(Boolean))].sort();
+ return `<section class="card" id="subs"><div class="head"><div><h2>Subappalti</h2>${cs.length?`<p class="mute">Contratti ${E(T.con)} · eseguito ${E(T.mat)} · pagato ${E(T.pag)} · da pagare <b class="${T.daPag?'neg':''}">${E(T.daPag)}</b>${T.scad?` · <span class="neg">scaduto ${E(T.scad)}</span>`:''}</p>`:''}</div><button class="btn" data-act="subNew" data-id="${esc(k.id)}">+ Contratto di subappalto</button></div>
+ <datalist id="dl-forn">${forn.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
+ ${cs.map(c=>{const cc=`data-c="movimenti" data-id="${esc(c.id)}"`;const l=subSals(c.id);const last=l[l.length-1];const perc=last&&num(c.importo)?num(last.cum)/num(c.importo):0;
+ return `<div class="subc"><div class="subf">
+ <label class="f"><span>Subappaltatore</span><input ${cc} data-k="fornitore" list="dl-forn" value="${esc(c.fornitore||'')}" placeholder="Ragione sociale"></label>
+ <label class="f w2"><span>Lavori affidati</span>${inp(cc,'desc',c.desc,'text',0,'es. rifacimento copertura')}</label>
+ <label class="f"><span>Importo contratto €</span>${inp(cc,'importo',c.importo,'number',1)}</label>
+ <label class="f"><span>Rif. loro preventivo</span>${inp(cc,'doc',c.doc,'text',0,'n. e data')}</label>
+ <label class="f"><span>Ritenuta di garanzia %</span>${inp(cc,'ritenuta',c.ritenuta,'number',1)}</label>
+ <label class="f w2"><span>Pagamento</span>${selx(cc,'pagamento',c.pagamento||'vista',Object.entries(PAG).map(([a,b])=>[a,b.l]))}</label>
+ <label class="cbl"><input class="cb" type="checkbox" ${cc} data-k="rc" ${c.rc!==false?'checked':''}> Inversione contabile (senza IVA)</label>
+ ${delBtn('movimenti',c.id)}</div>
+ <div class="subp"><span>Eseguito ${pct(perc*100)}${last?` · ${E(last.cum)} a tutto il ${fmtD(last.data)}`:''}</span><div class="pb2"><em style="width:${Math.min(100,perc*100).toFixed(1)}%"></em></div></div>
+ ${l.map(s=>{const sc=`data-c="movimenti" data-id="${esc(s.id)}"`;const z=subSalCalc(s);const rr=subRate(s,z);const t=iso(new Date());
+ return `<div class="subs"><div class="subsh"><b>SAL n. ${esc(s.numero)}${s.finale?' · conto finale':''}</b>
+ <label class="m"><span>Lavori a tutto il</span>${inp(sc,'data',s.data,'date')}</label>
+ <label class="m"><span>Eseguito a tutto oggi %</span><input type="text" inputmode="decimal" data-subpct="${esc(s.id)}" value="${num(c.importo)?esc(nf.format(r2(num(s.cum)/num(c.importo)*100))):''}" placeholder="%"></label>
+ <label class="m"><span>oppure in €</span>${inp(sc,'cum',s.cum,'number',1)}</label>
+ <label class="m"><span>Data fattura</span>${inp(sc,'dataFatt',s.dataFatt,'date')}</label>
+ <label class="m"><span>N. fattura</span>${inp(sc,'nFatt',s.nFatt,'text',0,'n.')}</label>
+ <label class="cbl"><input class="cb" type="checkbox" ${sc} data-k="finale" ${s.finale?'checked':''}> Conto finale</label>${delBtn('movimenti',s.id)}</div>
+ <div class="subcalc" id="subcalc-${esc(s.id)}">${subCalcTxt(z)}</div>
+ ${rr.map(r=>{const late=!r.ok&&r.scad<t;return `<label class="rata${r.ok?' ok':late?' late':''}"><input class="cb" type="checkbox" data-subrata="${esc(s.id)}" data-i="${r.i}" ${r.ok?'checked':''}><span><b>${esc(rataL(r))}</b><small>scade il ${fmtD(r.scad)}${r.ok?' · pagata':late?' · scaduta':''}${s.dataFatt?'':' · manca la data fattura'}</small></span><span class="num"><b>${E(r.tot)}</b>${z.iv?`<small>${E(r.imp)} + IVA</small>`:''}</span></label>`}).join('')}</div>`}).join('')}
+ <button class="btn sm" data-act="subSal" data-id="${esc(c.id)}">+ SAL del subappaltatore</button></div>`}).join('')||'<p class="empty">Nessun subappalto su questo cantiere. Aggiungi il contratto con l’importo del loro preventivo, poi i loro SAL man mano.</p>'}
+ <p class="sample">Per ogni SAL scrivi i lavori eseguiti a tutto oggi (in % o in €): l’app toglie la ritenuta e i SAL precedenti e calcola le rate da pagare con le scadenze.</p></section>`}
 function vCont(){
  if(sel&&kind==='sal')return C.sal[sel]?edSal(C.sal[sel]):'<p class="empty">SAL non trovato. <a href="#contabilita">Torna alla contabilità</a></p>';
  if(sel)return C.cantieri[sel]?vConto(C.cantieri[sel]):'<p class="empty">Cantiere non trovato. <a href="#contabilita">Torna alla contabilità</a></p>';
@@ -1106,6 +1145,7 @@ function vConto(k){const x=contoCalc(k);const kc=`data-c="cantieri" data-id="${e
  <button class="btn pri" data-act="newSal" data-id="${esc(p.id)}">+ Nuovo SAL</button>
  <div style="grid-column:1/-1">${a?`<label class="cbl"><input class="cb" type="checkbox" data-c="preventivi" data-id="${esc(p.id)}" data-k="antInc" ${p.antInc?'checked':''}> Anticipo del ${nf.format(num(cap.anticipo))}% da capitolato: ${E(a)} · ${p.antInc?'incassato':'da incassare'}</label>`:''}
  ${sl.map(s=>{const c=salCalc(s);return `<a class="salr" href="#sal-${esc(s.id)}"><div><b>SAL n. ${esc(s.numero)}${s.finale?' · conto finale':''}</b><span> · ${fmtD(s.data)} · a tutto oggi ${E(c.cum)}</span></div><div class="r" style="text-align:right"><b class="num">${E(c.imp)}</b><br><span class="chip ${esc(s.stato)}">${esc(SSAL[s.stato]||s.stato)}</span>${(()=>{const rr=salRate(s,c);const n=rr.filter(r=>r.ok).length;return rr.length>1&&n&&n<rr.length?`<small class="mute" style="display:block">${n} di ${rr.length} rate incassate</small>`:''})()}</div></a>`}).join('')||'<p class="mute" style="margin-top:6px">Nessun SAL emesso per questo preventivo.</p>'}</div></div>`}).join('')||'<p class="empty">Nessun preventivo accettato per questo cantiere. Nel preventivo scegli questo cantiere in “Cantiere collegato” e metti lo stato su Accettato.</p>'}</section>
+ ${U()?subSection(k):''}
  ${U()?`<section class="card"><div class="head"><h2>Costi e incassi</h2><div class="acts"><button class="btn" data-act="newMov" data-id="${esc(k.id)}" data-t="incasso">+ Incasso</button><button class="btn" data-act="oreOpen" data-id="${esc(k.id)}">+ Ore dipendenti</button><button class="btn pri" data-act="newMov" data-id="${esc(k.id)}" data-t="materiali">+ Costo</button></div></div>
  ${oreK===k.id?oreHtml(k):''}<div class="sortr"><select data-mvf aria-label="Filtra movimenti">${[['tutti','Tutti i movimenti'],['costi','Solo costi'],['dapagare','Costi da pagare'],...Object.entries(TIPI)].map(([a,b])=>`<option value="${a}" ${mvf===a?'selected':''}>${b}</option>`).join('')}</select>
  <label class="cbl"><input class="cb" type="checkbox" ${kc} data-k="noProg" ${k.noProg?'checked':''}> Non contare la manodopera dal programma squadre</label></div>
@@ -1336,6 +1376,8 @@ const A={
  scOpen(b){const id=b.dataset.id;const was=openSc===id;openSc=was?null:id;if(!was&&C.operai[id]&&C.operai[id].attivo===false)dipF='tutti';if(view!=='dipendenti'){location.hash='dipendenti'}render();if(!was){const r=app.querySelector('.scbox');r&&r.scrollIntoView({block:'center'})}},
  scAdd(b){const o=C.operai[b.dataset.id];if(!o)return;(o.scad=o.scad||[]).push({id:uid(),tipo:'',fatto:'',scade:'',note:''});save('operai',o.id);openSc=o.id;render()},
  scDel(b){const o=C.operai[b.dataset.id];if(!o)return;o.scad=(o.scad||[]).filter(x=>x.id!==b.dataset.sid);save('operai',o.id);render()},
+ subNew(b){const id=uid();C.movimenti[id]={id,sub:'contratto',cantiere:b.dataset.id,creato:new Date().toISOString(),fornitore:'',desc:'',importo:0,doc:'',ritenuta:5,pagamento:'vista',rc:true,iva:22,tipo:'subappalti'};save('movimenti',id);render();const r=app.querySelector(`input[data-id="${CSS.escape(id)}"][data-k="fornitore"]`);r&&r.focus()},
+ subSal(b){const c=C.movimenti[b.dataset.id];if(!c)return;const l=subSals(c.id),last=l[l.length-1];const id=uid();C.movimenti[id]={id,sub:'sal',contratto:c.id,cantiere:c.cantiere,numero:last?num(last.numero)+1:1,data:iso(new Date()),cum:last?num(last.cum):0,dataFatt:'',nFatt:'',finale:false,inc:[],tipo:'subappalti'};save('movimenti',id);render();const r=app.querySelector(`input[data-subpct="${CSS.escape(id)}"]`);r&&r.focus()},
  oreOpen(b){const k=C.cantieri[b.dataset.id];if(!k)return;oreOpen(k);render()},
  oreClose(){oreK=null;render()},
  oreMode(b){oreM=b.dataset.m;if(!oreA||oreA<oreD)oreA=oreD;const k=C.cantieri[oreK];if(k)oreFromPlan(k);render()},
@@ -1382,6 +1424,7 @@ const A={
  anAll(b){if(!arm(b))return;let n=0;L('listino').forEach(v=>{if(v.an&&((v.an.comp||[]).length||num(v.an.ore)||num(v.an.altro))){anApply(v);n++}});render();toast(n?`Ricalcolate ${n} voci`:'Nessuna voce con analisi')},
  backup(){const o={impresa:C.config.impresa,materiali:C.config.materiali};COLS.forEach(k=>o[k]=L(k));copy(JSON.stringify(o,null,1))},
  del(b){if(!arm(b))return;const {c,id}=b.dataset;const ob=C[c][id]||{};delete C[c][id];save(c,id);
+  if(c==='movimenti'&&ob.sub==='contratto')L('movimenti').filter(m=>m.sub==='sal'&&m.contratto===id).forEach(m=>{delete C.movimenti[m.id];save('movimenti',m.id)});
   if(c==='squadre'||c==='cantieri')for(const k in C.plan){const e=C.plan[k];if(e[c==='squadre'?'squadra':'cantiere']===id){delete C.plan[k];save('plan',k)}}
   toast('Eliminato');if(c==='utenti'){render();return}if(sel===id)location.hash=c==='sal'?'conto-'+(ob.cantiere||''):c;else render()}
 };
@@ -1396,6 +1439,7 @@ function setField(el){
  if(c==='sal'&&k==='pagamento'){const n=(PAG[o.pagamento]||PAG.vista).r.length;o.inc=Array(n).fill(o.stato==='pagato');save(c,id)}
  if(c==='sal'&&kind==='sal'){const t=$('#tot');if(t)t.innerHTML=salAside(o);const rt=$('#rate');if(rt)rt.innerHTML=rateHtml(o)}
  if(c==='movimenti'&&(k==='ore'||k==='dip'||k==='tipo')&&o.tipo==='manodopera'&&o.dip){const d=C.operai[o.dip];o.importo=r2(num(o.ore)*num(d&&d.costo));save(c,id);const ii=app.querySelector(`input[data-c="movimenti"][data-id="${CSS.escape(id)}"][data-k="importo"]`);if(ii)ii.value=o.importo}
+ if(c==='movimenti'&&o.sub){pending=true;if(o.sub==='sal'){if(k==='cum'){const cc=C.movimenti[o.contratto];const pe=app.querySelector(`input[data-subpct="${CSS.escape(id)}"]`);if(pe&&cc&&num(cc.importo))pe.value=nf.format(r2(num(o.cum)/num(cc.importo)*100))}subLive(o)}}
  if(c==='movimenti'){const e=$('#csum'),k=C.cantieri[o.cantiere];if(e&&k)e.innerHTML=contoSum(k)}
  if(c==='magazzino'){const e=$('#msum');if(e)e.innerHTML=magSum()}
  if(c==='preventivi'&&view==='preventivi'){const p=C.preventivi[id];if(sub){const r=o;const e=document.getElementById('imp-'+r.id);if(e)e.textContent=E(num(r.qta)*num(r.prezzo));const m=document.getElementById('mgr-'+r.id);if(m&&U())m.innerHTML=mgHtml(r.costo,r.prezzo,num(r.qta))}const t=$('#tot');if(t)t.innerHTML=totHtml(p)}
@@ -1411,6 +1455,7 @@ app.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.mk&&el.tagName!=='SELECT'){M[el.dataset.mk]=el.value.trim();matUpd();return}
  if(el.dataset.mf){const m=matOf();const cm=C.config.materiali=C.config.materiali||{};const o=(cm[m.id]=cm[m.id]||{})[el.dataset.mc]=cm[m.id][el.dataset.mc]||{};const v=el.value.trim();if(v==='')delete o[el.dataset.mf];else o[el.dataset.mf]=num(v);save('config','materiali');matUpd();return}
  if(el.dataset.quick){quickSet(el,false);return}
+ if(el.dataset.subpct){const sa=C.movimenti[el.dataset.subpct];const c=sa&&C.movimenti[sa.contratto];if(!sa||!c)return;sa.cum=r2(num(c.importo)*num(el.value)/100);save('movimenti',sa.id);const e=app.querySelector(`input[data-id="${CSS.escape(sa.id)}"][data-k="cum"]`);if(e)e.value=sa.cum;subLive(sa);pending=true;return}
  if(el.dataset.oo){if(el.dataset.oo in oreSel){oreSel[el.dataset.oo]=num(el.value)}const t=$('#oretot');if(t)t.innerHTML=oreTotTxt();return}
  if(el.id==='imptxt'){impText=el.value;return}
  if(el.dataset.misl&&el.type!=='checkbox'){const p=C.preventivi[el.dataset.misl];if(!p)return;const l=p.mis.locali[num(el.dataset.i)];if(!l)return;l[el.dataset.f]=el.dataset.f==='nome'?el.value:num(el.value);misRefresh(p);return}
@@ -1448,6 +1493,7 @@ app.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.oa!==undefined){oreA=el.value;const k=C.cantieri[oreK];if(k)oreFromPlan(k);render();return}
  if(el.dataset.ofer!==undefined){oreFer=el.checked;render();return}
  if(el.dataset.od!==undefined){oreD=el.value;if(oreM==='periodo'&&(!oreA||oreA<oreD))oreA=oreD;const k=C.cantieri[oreK];if(k)oreFromPlan(k);render();return}
+ if(el.dataset.subrata){const sa=C.movimenti[el.dataset.subrata];if(!sa)return;const rr=subRate(sa);const inc=rr.map(r=>r.ok);inc[num(el.dataset.i)]=el.checked;sa.inc=inc;if(el.checked&&!sa.dataFatt)sa.dataFatt=iso(new Date());save('movimenti',sa.id);render();return}
  if(el.dataset.rata){const sa=C.sal[el.dataset.rata];if(!sa)return;const rr=salRate(sa);const inc=rr.map(r=>r.ok);inc[num(el.dataset.i)]=el.checked;sa.inc=inc;if(inc.every(Boolean))sa.stato='pagato';else if(sa.stato==='pagato')sa.stato='fatturato';if(sa.stato==='emesso'&&el.checked){sa.stato='fatturato';if(!sa.dataFatt)sa.dataFatt=iso(new Date())}save('sal',sa.id);render();return}
  if(el.dataset.dipf!==undefined){dipF=el.value;render();return}
  if(el.dataset.dsq!==undefined){const id=el.dataset.dsq;L('squadre').forEach(x=>{const m=x.membri||[];const has=m.includes(id);if(x.id===el.value&&!has){x.membri=[...m,id];save('squadre',x.id)}else if(x.id!==el.value&&has){x.membri=m.filter(v=>v!==id);if(x.capo===id)x.capo='';save('squadre',x.id)}});render();toast(el.value?'Dipendente spostato nella squadra':'Dipendente tolto dalla squadra');return}
