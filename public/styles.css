@@ -102,7 +102,7 @@ textarea{resize:vertical;line-height:1.4}
 .chk input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--acc)}
 .lr{display:grid;grid-template-columns:minmax(0,1fr) 160px 76px 100px 100px 104px 44px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
 .lr.op{grid-template-columns:minmax(0,1fr) 190px 160px 116px 44px}
-.lr input[data-n]{text-align:right}
+.lr input[data-n]{text-align:right}.int-u{font-size:14px;text-align:right;padding-right:6px}
 .lh{font-size:13px;color:var(--mute);font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 .stats span{font-size:13px;color:var(--mute);display:block}.stats b{font-variant-numeric:tabular-nums;white-space:nowrap}

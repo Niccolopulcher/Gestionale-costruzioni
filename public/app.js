@@ -146,7 +146,7 @@ function totHtml(p){const t=tot(p);return `<dl><div><dt>Lavori</dt><dd>${E(t.lav
  <div class="lab">Margine lordo</div><span class="mgbig">${E(t.mg)} · ${pct(t.mgp)}</span>${t.nc?`<div class="lab" style="color:#ffd8a8">${t.nc} ${t.nc>1?'voci':'voce'} senza costo: il margine è sovrastimato</div>`:''}</div>`:''}`}
 function edPrev(p){
  const c=`data-c="preventivi" data-id="${esc(p.id)}"`;const g={};
- L('listino').sort((a,b)=>String(a.desc).localeCompare(String(b.desc))).forEach(v=>(g[v.cat||'Varie']=g[v.cat||'Varie']||[]).push(v));
+ L('listino').filter(v=>!interno(v)).sort((a,b)=>String(a.desc).localeCompare(String(b.desc))).forEach(v=>(g[v.cat||'Varie']=g[v.cat||'Varie']||[]).push(v));
  return `<a class="back" href="#preventivi">← Tutti i preventivi</a>
  <div class="head"><h1>Preventivo ${esc(p.numero)}</h1><div class="acts">
  ${dl?`<button class="btn pri" data-act="dlPrev" data-id="${esc(p.id)}">Apri documento</button>`:''}
@@ -248,8 +248,10 @@ async function importCME(p,file){try{const X=await loadXlsx();const wb=X.read(aw
  catch(e){toast(e&&e.message==='xlsx'?'Serve la connessione internet per leggere il file Excel':'Non riesco a leggere questo file Excel')}}
 
 /* ---------- prezzo dal listino per riga ---------- */
+// Materiali e abbigliamento: li usiamo noi in cantiere, non si rivendono (niente prezzo di vendita).
+const interno=v=>String(v&&v.cat||'').startsWith('Materiali');
 const lkey=v=>`${v.desc} · ${E(v.prezzo)}/${v.um}`;
-function listinoDatalist(){return `<datalist id="dl-listino">${L('listino').filter(v=>v.desc).sort((a,b)=>String(a.desc).localeCompare(String(b.desc))).map(v=>`<option value="${esc(lkey(v))}"></option>`).join('')}</datalist>`}
+function listinoDatalist(){return `<datalist id="dl-listino">${L('listino').filter(v=>v.desc&&!interno(v)).sort((a,b)=>String(a.desc).localeCompare(String(b.desc))).map(v=>`<option value="${esc(lkey(v))}"></option>`).join('')}</datalist>`}
 
 /* ---------- analisi prezzi delle voci di listino ---------- */
 let openAn=null;
@@ -1079,20 +1081,20 @@ function vMag(){const ks=L('cantieri').filter(k=>k.stato!=='chiuso').sort(byName
 /* ---------- listino ---------- */
 let lsort='cat';
 function vList(){
- const mp=v=>num(v.prezzo)>0&&num(v.costo)>0?(num(v.prezzo)-num(v.costo))/num(v.prezzo):null;
+ const mp=v=>!interno(v)&&num(v.prezzo)>0&&num(v.costo)>0?(num(v.prezzo)-num(v.costo))/num(v.prezzo):null;
  if(!U())lsort='cat';const all=L('listino').sort(lsort==='mg'?(a,b)=>(mp(a)??9)-(mp(b)??9):(a,b)=>String(a.cat).localeCompare(String(b.cat))||String(a.desc).localeCompare(String(b.desc)));
  const ok=all.filter(v=>mp(v)!==null),avg=ok.length?ok.reduce((s,v)=>s+mp(v),0)/ok.length*100:0;
- const low=ok.filter(v=>mp(v)<.15).length,miss=all.length-ok.length;
+ const low=ok.filter(v=>mp(v)<.15).length,miss=all.filter(v=>interno(v)?!(num(v.costo)>0):mp(v)===null).length;
  const ml=(k,l,v)=>`<label class="m"><span>${l}</span>${inp(`data-c="listino" data-id="${esc(v.id)}"`,k,v[k],k==='desc'||k==='cat'||k==='um'?'text':'number',k==='costo'||k==='prezzo'?1:0,k==='desc'?'Descrizione':'')}</label>`;
  return `<div class="head"><h1>Listino prezzi</h1><button class="btn pri" data-act="newVoce">+ Nuova voce</button></div>
- ${U()?`<div class="kpis"><div><span>Margine medio sul prezzo</span><b>${ok.length?pct(avg):'—'}</b><small>media di ${ok.length} voci con costo</small></div>
+ ${U()?`<div class="kpis"><div><span>Margine medio sul prezzo</span><b>${ok.length?pct(avg):'—'}</b><small>media di ${ok.length} lavorazioni con costo · i materiali sono a uso interno</small></div>
  <div><span>Voci sotto il 15% di margine</span><b class="${low?'neg':''}">${low}</b><small>ordina per margine per trovarle</small></div>
  <div><span>Voci senza costo</span><b>${miss}</b><small>inserisci il costo per analizzarle</small></div></div>
  <section class="card ric"><label class="f"><span>Ricarico predefinito sul costo %</span>${inp('data-c="config"','ricarico',ric(),'number',1)}</label><p class="mute">Con il ${pct(ric())} di ricarico il margine sul prezzo di vendita è del ${pct(ric()/(100+ric())*100)}. Si usa per calcolare la vendita quando inserisci un costo su una voce senza prezzo.</p><button class="btn pri" data-act="applyRic">Applica a tutte le voci con costo</button></section>
  <section class="card ric"><label class="f"><span>Costo orario manodopera €/h</span>${inp('data-c="config"','costoOrario',costoOr(),'number',1)}</label><p class="mute">Si usa nelle analisi prezzi delle voci (tasto “Analisi” su ogni riga) e nei preventivi creati da modello.</p><button class="btn" data-act="anAll">Ricalcola le voci con analisi</button></section>`:''}
  <div class="sortr"><input class="search" type="search" data-q placeholder="Cerca una lavorazione" aria-label="Cerca nel listino"><select data-lsort aria-label="Ordina"><option value="cat" ${lsort==='cat'?'selected':''}>Ordina per categoria</option>${U()?`<option value="mg" ${lsort==='mg'?'selected':''}>Ordina per margine, dal più basso</option>`:''}</select></div>
  <section class="card"><div class="lr li lh"><span>Descrizione</span><span>Categoria</span><span>U.M.</span>${U()?'<span>Nostro costo €</span>':''}<span>Vendita €</span>${U()?'<span style="text-align:right">Margine</span>':''}<span></span></div>
- ${all.map(v=>`<div class="lr li" data-t="${esc((v.desc+' '+v.cat).toLowerCase())}">${ml('desc','Descrizione',v)}${ml('cat','Categoria',v)}<label class="m"><span>U.M.</span>${umSel(`data-c="listino" data-id="${esc(v.id)}"`,v.um)}</label>${U()?ml('costo','Nostro costo €',v):''}${ml('prezzo','Vendita €',v)}${U()?`<div class="mg" id="mgl-${esc(v.id)}">${mgHtml(v.costo,v.prezzo)}${String(v.cat||'').startsWith('Materiali')?'':`<button class="lnk" data-act="anToggle" data-id="${esc(v.id)}">${v.an&&(v.an.comp||[]).length+num(v.an.ore)?'Analisi ✓':'Analisi'}</button>`}</div>`:''}${delBtn('listino',v.id)}</div>${U()&&openAn===v.id?anHtml(v):''}`).join('')||'<p class="empty">Listino vuoto.</p>'}</section>
+ ${all.map(v=>`<div class="lr li" data-t="${esc((v.desc+' '+v.cat).toLowerCase())}">${ml('desc','Descrizione',v)}${ml('cat','Categoria',v)}<label class="m"><span>U.M.</span>${umSel(`data-c="listino" data-id="${esc(v.id)}"`,v.um)}</label>${U()?ml('costo','Nostro costo €',v):''}${interno(v)?'<span class="m mute int-u">uso interno</span>':ml('prezzo','Vendita €',v)}${U()?`<div class="mg" id="mgl-${esc(v.id)}">${interno(v)?'':mgHtml(v.costo,v.prezzo)}${String(v.cat||'').startsWith('Materiali')?'':`<button class="lnk" data-act="anToggle" data-id="${esc(v.id)}">${v.an&&(v.an.comp||[]).length+num(v.an.ore)?'Analisi ✓':'Analisi'}</button>`}</div>`:''}${delBtn('listino',v.id)}</div>${U()&&openAn===v.id?anHtml(v):''}`).join('')||'<p class="empty">Listino vuoto.</p>'}</section>
  ${U()?`<p class="sample">Margine = (vendita − costo) ÷ vendita. Il costo è un dato interno: non compare mai nei preventivi e nei capitolati scaricati o copiati.</p>
  <p class="sample">Prezzi indicativi di esempio: sostituiscili con i tuoi.</p>
  ${libHtml('lav')}`:''}`;
@@ -1219,7 +1221,7 @@ const A={
  newOp(){const id=uid();C.operai[id]={id,nome:'',qualifica:'',tel:'',costo:25};save('operai',id);render();const r=app.querySelectorAll('.lr.op input[data-k="nome"]');r.length&&r[r.length-1].focus()},
  newCant(){const id=uid();C.cantieri[id]={id,nome:'Nuovo cantiere',indirizzo:'',cliente:'',stato:'attivo',inizio:iso(new Date()),fine:'',colore:L('cantieri').length%PAL.length};save('cantieri',id);render()},
  newVoce(){const id=uid();C.listino[id]={id,cat:'Varie',desc:'',um:'mq',costo:0,prezzo:0};save('listino',id);render();const r=app.querySelectorAll('.lr input[data-k="desc"]');r.length&&r[r.length-1].focus()},
- applyRic(b){if(!arm(b))return;const r=ric();let n=0;L('listino').forEach(v=>{if(num(v.costo)>0){v.prezzo=r2(num(v.costo)*(1+r/100));save('listino',v.id);n++}});render();toast(`Ricarico del ${pct(r)} applicato a ${n} voci`)},
+ applyRic(b){if(!arm(b))return;const r=ric();let n=0;L('listino').forEach(v=>{if(num(v.costo)>0&&!interno(v)){v.prezzo=r2(num(v.costo)*(1+r/100));save('listino',v.id);n++}});render();toast(`Ricarico del ${pct(r)} applicato a ${n} voci`)},
  matToPrev(){const R=matCalc();const pid=($('#matprev')||{}).value;const p=C.preventivi[pid];if(!p){toast('Crea prima un preventivo');return}if(!(R.net>0)){toast('Inserisci i metri quadri');return}if(!(R.cost>0)){toast('Inserisci i prezzi delle confezioni');return}
   const det=R.rows.map(r=>`${r.n} ${r.c.cl} ${r.c.nome.toLowerCase()} da ${nf.format(r.conf)} ${r.c.u}`).join(', ');
   (p.righe=p.righe||[]).push({id:uid(),desc:`Fornitura materiali ${R.m.nome.toLowerCase()} (${nf.format(R.net)} mq): ${det}`,um:'a corpo',qta:1,costo:r2(R.cost),prezzo:r2(R.cost*(1+ricM()/100))});save('preventivi',p.id);location.hash='preventivo-'+p.id;toast('Materiale aggiunto al preventivo')},
@@ -1281,8 +1283,9 @@ function setField(el){
  if(c==='magazzino'){const e=$('#msum');if(e)e.innerHTML=magSum()}
  if(c==='preventivi'&&view==='preventivi'){const p=C.preventivi[id];if(sub){const r=o;const e=document.getElementById('imp-'+r.id);if(e)e.textContent=E(num(r.qta)*num(r.prezzo));const m=document.getElementById('mgr-'+r.id);if(m&&U())m.innerHTML=mgHtml(r.costo,r.prezzo,num(r.qta))}const t=$('#tot');if(t)t.innerHTML=totHtml(p)}
  if(c==='capitolati'&&view==='capitolati'){const t=$('#tot');if(t)t.innerHTML=capAside(C.capitolati[id])}
- if(c==='listino'&&k==='costo'&&!(num(o.prezzo)>0)&&num(o.costo)>0){o.prezzo=r2(num(o.costo)*(1+ric()/100));const pi=app.querySelector(`input[data-c="listino"][data-id="${CSS.escape(id)}"][data-k="prezzo"]`);if(pi)pi.value=o.prezzo}
- if(c==='listino'){const m=document.getElementById('mgl-'+id);if(m)m.innerHTML=mgHtml(o.costo,o.prezzo)}
+ if(c==='listino'&&k==='costo'&&!interno(o)&&!(num(o.prezzo)>0)&&num(o.costo)>0){o.prezzo=r2(num(o.costo)*(1+ric()/100));const pi=app.querySelector(`input[data-c="listino"][data-id="${CSS.escape(id)}"][data-k="prezzo"]`);if(pi)pi.value=o.prezzo}
+ if(c==='listino'){const m=document.getElementById('mgl-'+id);if(m&&!interno(o))m.innerHTML=mgHtml(o.costo,o.prezzo)}
+ if(c==='listino'&&k==='cat')render();
  if(c==='config'&&k==='ricaricoMat')matUpd();
  if(c==='config'&&k==='nome')$('#brand img').alt=el.value||'Gestionale cantieri';
 }
